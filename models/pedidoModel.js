@@ -11,6 +11,7 @@ class PedidoModel {
     #DATA_PED;
     #COD_RECEB;
     #TOTAL_PED;
+    #FORMA_REC_PED;
 
     get COD_PED() { return this.#COD_PED; }
     set COD_PED(v) { this.#COD_PED = v; }
@@ -32,6 +33,9 @@ class PedidoModel {
 
     get TOTAL_PED() { return this.#TOTAL_PED; }
     set TOTAL_PED(v) { this.#TOTAL_PED = v; }
+
+    get FORMA_REC_PED() { return this.#FORMA_REC_PED; }
+    set FORMA_REC_PED(v) { this.#FORMA_REC_PED = v; }
 
     constructor(idPed, idCli, idPromo, status, data, idPag, total) {
         this.#COD_PED = idPed;

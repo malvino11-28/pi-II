@@ -4,14 +4,14 @@ class compraModel {
     #COD_COMPRA;
     #COD_PESSOA;
     #DATA_COMPRA;
-    #TOTAL_COMPRA;
+    #VALOR_TOTAL_COMPRA;
     #STATUS_COMPRA;
 
     constructor(codCompra, codPessoa, dataCompra, valorTotalCompra, statusCompra = "Pendente") {
         this.#COD_COMPRA = codCompra;
         this.#COD_PESSOA = codPessoa;
         this.#DATA_COMPRA = dataCompra;
-        this.#TOTAL_COMPRA = valorTotalCompra;
+        this.#VALOR_TOTAL_COMPRA = valorTotalCompra;
         this.#STATUS_COMPRA = statusCompra;
     }
 
@@ -39,12 +39,12 @@ class compraModel {
         this.#DATA_COMPRA = value;
     }
 
-    get TOTAL_COMPRA() {
-        return this.#TOTAL_COMPRA;
+    get VALOR_TOTAL_COMPRA() {
+        return this.#VALOR_TOTAL_COMPRA;
     }
 
-    set TOTAL_COMPRA(value) {
-        this.#TOTAL_COMPRA = value;
+    set VALOR_TOTAL_COMPRA(value) {
+        this.#VALOR_TOTAL_COMPRA = value;
     }
 
     get STATUS_COMPRA() {
@@ -53,14 +53,14 @@ class compraModel {
 
     async cadastrarCompra() {
         let sql = `
-            INSERT INTO COMPRA (COD_PESSOA, DATA_COMPRA, TOTAL_COMPRA)
+            INSERT INTO COMPRA (COD_PESSOA, DATA_COMPRA, VALOR_TOTAL_COMPRA)
             VALUES (?, ?, ?)
         `;
 
         let values = [
             this.#COD_PESSOA,
             this.#DATA_COMPRA,
-            this.#TOTAL_COMPRA
+            this.#VALOR_TOTAL_COMPRA
         ];
 
         let banco = new Database();
@@ -93,7 +93,7 @@ class compraModel {
                 linha.COD_COMPRA,
                 linha.COD_PESSOA,
                 linha.DATA_COMPRA,
-                linha.TOTAL_COMPRA,
+                linha.VALOR_TOTAL_COMPRA,
                 linha.STATUS_COMPRA
             );
 
@@ -106,14 +106,14 @@ class compraModel {
     async atualizarCompra() {
         let sql = `
             UPDATE COMPRA
-            SET COD_PESSOA = ?, DATA_COMPRA = ?, TOTAL_COMPRA = ?
+            SET COD_PESSOA = ?, DATA_COMPRA = ?, VALOR_TOTAL_COMPRA = ?
             WHERE COD_COMPRA = ?
         `;
 
         let values = [
             this.#COD_PESSOA,
             this.#DATA_COMPRA,
-            this.#TOTAL_COMPRA,
+            this.#VALOR_TOTAL_COMPRA,
             this.#COD_COMPRA
         ];
 
@@ -146,7 +146,7 @@ class compraModel {
             linha.COD_COMPRA,
             linha.COD_PESSOA,
             linha.DATA_COMPRA,
-            linha.TOTAL_COMPRA,
+            linha.VALOR_TOTAL_COMPRA,
             linha.STATUS_COMPRA
         );
     }

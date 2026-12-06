@@ -14,7 +14,7 @@
 <%- include('tabela', {
     contagem: 'Compras encontradas',
     titulos: ['Compra', 'Data', 'Fornecedor', 'Status', 'Valor total'],
-    celulas: linha => [linha.COD_COMPRA, linha.DATA, linha.RAZAO_PJ, linha.STATUS_COMPRA, 'R$ ' + formatarValor(linha.TOTAL_COMPRA)],
+    celulas: linha => [linha.COD_COMPRA, linha.DATA, linha.RAZAO_PJ, linha.STATUS_COMPRA, 'R$ ' + formatarValor(linha.VALOR_TOTAL_COMPRA)],
     vazio: 'Nenhuma compra encontrada.'
 }) %>
 

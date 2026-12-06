@@ -7,8 +7,7 @@ class ItemPedidoModel {
     #COD_PROD;
     #COD_LOTE;
     #QTD_PROD;
-    #VALOR_UNI_PROD;
-    // #SUBTOTAL_PED 
+    #VALOR_UNI;
 
     get COD_PED() { return this.#COD_PED; }
     set COD_PED(v) { this.#COD_PED = v; }
@@ -22,15 +21,15 @@ class ItemPedidoModel {
     get QTD_PROD() { return this.#QTD_PROD; }
     set QTD_PROD(v) { this.#QTD_PROD = v; }
 
-    get VALOR_UNI_PROD() { return this.#VALOR_UNI_PROD; }
-    set VALOR_UNI_PROD(v) { this.#VALOR_UNI_PROD = v; }
+    get VALOR_UNI() { return this.#VALOR_UNI; }
+    set VALOR_UNI(v) { this.#VALOR_UNI = v; }
 
     constructor(idPed, idProd, idLote, qtdProd, valorUni) {
         this.#COD_PED = idPed;
         this.#COD_PROD = idProd;
         this.#COD_LOTE = idLote;
         this.#QTD_PROD = qtdProd;
-        this.#VALOR_UNI_PROD = valorUni;
+        this.#VALOR_UNI = valorUni;
     }
 
     async salvarItemPedido() {
@@ -41,10 +40,11 @@ class ItemPedidoModel {
             this.#COD_PROD,
             this.#COD_LOTE,
             this.#QTD_PROD,
-            this.#VALOR_UNI_PROD
+            this.#VALOR_UNI
         ];
 
         let result = await db.ExecutaComandoNonQuery(sql, values);
+
         return result;
     }
 
@@ -57,24 +57,40 @@ class ItemPedidoModel {
 
         for (let i = 0; i < rows.length; i++) {
             let row = rows[i];
+
             let itemPedido = new ItemPedidoModel(
-                row["COD_PED"], 
-                row["COD_PROD"], 
-                row["COD_LOTE"], 
-                row["QTD_PROD"], 
-                row["VALOR_UNI_PROD"]
+                row["COD_PED"],
+                row["COD_PROD"],
+                row["COD_LOTE"],
+                row["QTD_PROD"],
+                row["VALOR_UNI"]
             );
+
             lista.push(itemPedido);
         }
-        
+
         return lista;
     }
 
     async atualizarItemPedido() {
-        let sql = "UPDATE ITEM_PEDIDO SET COD_PROD = ?, COD_LOTE = ?, QTD_PROD = ? WHERE COD_PED = ?";
-        let values = [this.#COD_PROD, this.#COD_LOTE, this.#QTD_PROD, this.#COD_PED];
+        let sql = `
+            UPDATE ITEM_PEDIDO
+            SET COD_LOTE = ?,
+                QTD_PROD = ?,
+                VALOR_UNI = ?
+            WHERE COD_PED = ? AND COD_PROD = ?
+        `;
+
+        let values = [
+            this.#COD_LOTE,
+            this.#QTD_PROD,
+            this.#VALOR_UNI,
+            this.#COD_PED,
+            this.#COD_PROD
+        ];
 
         let result = await db.ExecutaComandoNonQuery(sql, values);
+
         return result;
     }
 
@@ -83,6 +99,7 @@ class ItemPedidoModel {
         let value = [id];
 
         let result = await db.ExecutaComandoNonQuery(sql, value);
+
         return result;
     }
 
@@ -97,6 +114,7 @@ class ItemPedidoModel {
             WHERE I.COD_PED = ?
             ORDER BY P.NOME_PROD, I.COD_PROD, I.COD_LOTE
         `;
+
         let value = [id];
 
         let result = await db.ExecutaComando(sql, value);

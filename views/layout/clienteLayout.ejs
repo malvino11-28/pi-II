@@ -63,6 +63,11 @@
                     <a href="/cliente/ajuda" class="nav-link text-start <%= pagina === 'ajuda' ? 'active' : '' %>" <% if (pagina === 'ajuda') { %>aria-current="page"<% } %>>
                         <i class="bi bi-question-circle me-2" aria-hidden="true"></i> Preciso de ajuda
                     </a>
+                    <form action="/logout" method="post">
+                        <button type="submit" class="nav-link text-start w-100">
+                            <i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i> Sair
+                        </button>
+                    </form>
                 </nav>
                 <div class="convite-clube p-4 mt-4 rounded d-none d-lg-block">
                     <i class="bi bi-star fs-4" aria-hidden="true"></i>

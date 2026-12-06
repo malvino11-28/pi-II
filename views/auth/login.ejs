@@ -30,6 +30,8 @@
 
             <div class="col-xl-4 col-lg-5 col-md-7 d-flex flex-column mx-lg-0 mx-auto shadow-xl shadow-opacity-100 p-3 bg-body border-radius-lg">
               <div class="card card-plain">
+                <% const ehFuncionario = tipo_usuario === "funcionario";
+                   const rotuloIdentificacao = ehFuncionario ? "Matrícula" : "E-mail"; %>
 
                 <div class="card-header pb-0 text-start">
 
@@ -42,15 +44,15 @@
                     <div class="btn-group" role="group" aria-label="Tipo de login">
                       <button type="button"
                               id="btnCliente"
-                              class="btn btn-lg btn-primary mb-0 px-3"
-                              aria-pressed="true">
+                              class="btn btn-lg <%= ehFuncionario ? 'btn-outline-primary' : 'btn-primary' %> mb-0 px-3"
+                              aria-pressed="<%= !ehFuncionario %>">
                         Cliente
                       </button>
 
                       <button type="button"
                               id="btnFuncionario"
-                              class="btn btn-lg btn-outline-primary mb-0 px-3"
-                              aria-pressed="false">
+                              class="btn btn-lg <%= ehFuncionario ? 'btn-primary' : 'btn-outline-primary' %> mb-0 px-3"
+                              aria-pressed="<%= ehFuncionario %>">
                         Funcionário
                       </button>
                     </div>
@@ -60,7 +62,7 @@
                   <span class="font-weight-bolder text-lg">Login</span>
                   
                   <p id="textoLogin" class="mt-2 mb-0 text-white font-weight-normal">
-                    Insira o e-mail e a senha para realizar o login
+                    <%= ehFuncionario ? "Insira a matrícula e a senha para realizar o login" : "Insira o e-mail e a senha para realizar o login" %>
                   </p>
 
                 </div>
@@ -68,15 +70,16 @@
                 <div class="card-body">
                   <form action="/login" method="POST">
 
-                    <input type="hidden" id="tipoLogin" name="tipoLogin" value="cliente">
+                    <input type="hidden" id="tipoLogin" name="tipoLogin" value="<%= ehFuncionario ? 'funcionario' : 'cliente' %>">
 
                     <div class="mb-3">
-                      <input type="email"
+                      <input type="<%= ehFuncionario ? 'text' : 'email' %>"
                             id="identificacao"
                             name="identificacao"
                             class="form-control form-control-lg"
-                            placeholder="E-mail"
-                            aria-label="E-mail">
+                            placeholder="<%= rotuloIdentificacao %>"
+                            aria-label="<%= rotuloIdentificacao %>"
+                            required>
                     </div>
 
                     <div class="mb-3">
@@ -85,7 +88,8 @@
                             name="senha"
                             class="form-control form-control-lg"
                             placeholder="Senha"
-                            aria-label="Senha">
+                            aria-label="Senha"
+                            required>
                     </div>
 
                     <div>
@@ -107,7 +111,7 @@
                 </div>
 
                 <!-- CADASTRO SOMENTE PARA CLIENTES -->
-                <div id="cadastroCliente" class="card-footer text-center pt-0 px-lg-2 px-1">
+                <div id="cadastroCliente" class="card-footer text-center pt-0 px-lg-2 px-1<%= ehFuncionario ? ' d-none' : '' %>">
                   <p class="mb-4 text-sm mx-auto text-white font-weight-normal">
                     Não possui conta?
                     <a href="/cadastrar" class="text-primary text-gradient font-weight-bold">

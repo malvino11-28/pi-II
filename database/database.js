@@ -13,9 +13,9 @@ class Database {
   constructor() {
     this.#conexao = mysql.createPool({
       host: "132.226.245.178",
-      database: "PFS1_10442614130",
-      user: "10442614130",
-      password: "10442614130",
+      database: "PFS1_10442522717",
+      user: "10442522717",
+      password: "10442522717",
       idleTimeout: 30000,
       connectionLimit: 50,
     });

@@ -369,6 +369,146 @@ class RelatorioModel {
         return await db.ExecutaComando(sql, valores);
     }
 
+    async listarSocios(f = {}) {
+        // Uma assinatura pode vencer antes da atualização do status cadastrado.
+        const situacao = `CASE WHEN A.STATUS_ASS = 'Ativa' AND A.VENC_ASS < CURDATE()
+                               THEN 'Vencida' ELSE A.STATUS_ASS END`;
+        let sql = `
+            SELECT A.COD_PESSOA, PF.NOME_PF, PL.NOME_PLANO, ${situacao} AS SITUACAO,
+                DATE_FORMAT(A.VENC_ASS, '%d/%m/%Y') AS VENCIMENTO
+            FROM ASSINATURA A
+            INNER JOIN PESSOA_FISICA PF ON PF.COD_PESSOA = A.COD_PESSOA
+            INNER JOIN PLANO PL ON PL.COD_PLANO = A.COD_PLANO
+            WHERE 1 = 1
+        `;
+        const valores = [];
+        if (f.inicio) {
+            sql += " AND A.VENC_ASS >= ?";
+            valores.push(f.inicio);
+        }
+        if (f.fim) {
+            sql += " AND A.VENC_ASS < DATE_ADD(?, INTERVAL 1 DAY)";
+            valores.push(f.fim);
+        }
+        if (f.plano) {
+            sql += " AND A.COD_PLANO = ?";
+            valores.push(f.plano);
+        }
+        if (f.status) {
+            sql += ` AND ${situacao} = ?`;
+            valores.push(f.status);
+        }
+        if (f.ativos === "1" || f.proximoVencimento === "1") {
+            sql += " AND A.STATUS_ASS = 'Ativa' AND A.VENC_ASS >= CURDATE()";
+        }
+        if (f.proximoVencimento === "1") {
+            sql += " AND A.VENC_ASS < DATE_ADD(CURDATE(), INTERVAL 31 DAY)";
+        }
+        sql += " ORDER BY A.VENC_ASS, PF.NOME_PF, A.COD_PESSOA";
+        return db.ExecutaComando(sql, valores);
+    }
+
+    async listarDesempenhoComercial(f = {}) {
+        let sql = `
+            SELECT DATE_FORMAT(P.DATA_PED, '%Y-%m') AS MES,
+                COUNT(*) AS QTD_PEDIDOS, SUM(P.TOTAL_PED) AS TOTAL_PEDIDOS,
+                ROUND(AVG(P.TOTAL_PED), 2) AS TICKET_MEDIO
+            FROM PEDIDO P
+            WHERE P.STATUS_PED <> 'Cancelado'
+            GROUP BY MES
+            HAVING 1 = 1
+        `;
+        const valores = [];
+        if (f.ticketMin != null && f.ticketMin !== "") {
+            sql += " AND TICKET_MEDIO >= ?";
+            valores.push(f.ticketMin);
+        }
+        if (f.ticketMax != null && f.ticketMax !== "") {
+            sql += " AND TICKET_MEDIO <= ?";
+            valores.push(f.ticketMax);
+        }
+        sql += " ORDER BY MES DESC";
+        return db.ExecutaComando(sql, valores);
+    }
+
+    async listarRelatorioFornecedores(f = {}) {
+        let sql = `
+            SELECT F.COD_PESSOA, F.RAZAO_PJ, COUNT(C.COD_COMPRA) AS QTD_COMPRAS,
+                COALESCE(SUM(C.VALOR_TOTAL_COMPRA), 0) AS TOTAL_COMPRAS
+            FROM PESSOA_JURIDICA F
+            LEFT JOIN COMPRA C ON C.COD_PESSOA = F.COD_PESSOA
+        `;
+        const valores = [];
+        // O período limita a contagem, inclusive para fornecedores com zero compras.
+        if (f.inicio) {
+            sql += " AND C.DATA_COMPRA >= ?";
+            valores.push(f.inicio);
+        }
+        if (f.fim) {
+            sql += " AND C.DATA_COMPRA < DATE_ADD(?, INTERVAL 1 DAY)";
+            valores.push(f.fim);
+        }
+        if (f.fornecedor) {
+            sql += " WHERE F.COD_PESSOA = ?";
+            valores.push(f.fornecedor);
+        }
+        sql += " GROUP BY F.COD_PESSOA, F.RAZAO_PJ";
+        if (f.quantidadeCompras != null && f.quantidadeCompras !== "") {
+            sql += " HAVING QTD_COMPRAS = ?";
+            valores.push(f.quantidadeCompras);
+        }
+        sql += " ORDER BY QTD_COMPRAS DESC, F.RAZAO_PJ, F.COD_PESSOA";
+        return db.ExecutaComando(sql, valores);
+    }
+
+    async listarCompras(f = {}) {
+        let sql = `
+            SELECT C.COD_COMPRA, DATE_FORMAT(C.DATA_COMPRA, '%d/%m/%Y') AS DATA,
+                F.RAZAO_PJ, C.STATUS_COMPRA, C.VALOR_TOTAL_COMPRA
+            FROM COMPRA C
+            INNER JOIN PESSOA_JURIDICA F ON F.COD_PESSOA = C.COD_PESSOA
+            WHERE 1 = 1
+        `;
+        const valores = [];
+        if (f.fornecedor) {
+            sql += " AND C.COD_PESSOA = ?";
+            valores.push(f.fornecedor);
+        }
+        if (f.inicio) {
+            sql += " AND C.DATA_COMPRA >= ?";
+            valores.push(f.inicio);
+        }
+        if (f.fim) {
+            sql += " AND C.DATA_COMPRA < DATE_ADD(?, INTERVAL 1 DAY)";
+            valores.push(f.fim);
+        }
+        sql += " ORDER BY C.DATA_COMPRA DESC, C.COD_COMPRA DESC";
+        return db.ExecutaComando(sql, valores);
+    }
+
+    async listarFuncionarios(f = {}) {
+        let sql = `
+            SELECT MATRICULA_FUN, NOME_PF, STATUS_FUN, CARGO_FUN
+            FROM PESSOA_FISICA
+            WHERE MATRICULA_FUN IS NOT NULL AND MATRICULA_FUN <> ''
+        `;
+        const valores = [];
+        if (f.matricula) {
+            sql += " AND MATRICULA_FUN = ?";
+            valores.push(f.matricula);
+        }
+        if (f.status) {
+            sql += " AND STATUS_FUN = ?";
+            valores.push(f.status);
+        }
+        if (f.cargo) {
+            sql += " AND CARGO_FUN = ?";
+            valores.push(f.cargo);
+        }
+        sql += " ORDER BY NOME_PF, MATRICULA_FUN";
+        return db.ExecutaComando(sql, valores);
+    }
+
     async listarMarcas() {
         return await db.ExecutaComando(`
             SELECT COD_MAR, NOME_MAR

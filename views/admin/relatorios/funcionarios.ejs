@@ -1,0 +1,28 @@
+<%- include('inicio', { titulo: 'Relatório de funcionários' }) %>
+
+<form method="GET" action="/admin/relatorios/funcionarios" class="filtros">
+    <label>Matrícula
+        <input type="text" name="matricula" value="<%= filtros.matricula %>">
+    </label>
+    <label>Status
+        <select name="status">
+            <option value="">Todos</option>
+            <% for (const status of ['Ativo', 'Inativo', 'Afastado', 'Férias']) { %>
+                <option value="<%= status %>" <%= filtros.status === status ? 'selected' : '' %>><%= status %></option>
+            <% } %>
+        </select>
+    </label>
+    <label>Cargo
+        <input type="text" name="cargo" value="<%= filtros.cargo %>">
+    </label>
+    <%- include('acoes', { caminho: '/admin/relatorios/funcionarios' }) %>
+</form>
+
+<%- include('tabela', {
+    contagem: 'Funcionários encontrados',
+    titulos: ['Matrícula', 'Nome', 'Status', 'Cargo'],
+    celulas: linha => [linha.MATRICULA_FUN, linha.NOME_PF, linha.STATUS_FUN, linha.CARGO_FUN],
+    vazio: 'Nenhum funcionário encontrado.'
+}) %>
+
+<%- include('fim') %>

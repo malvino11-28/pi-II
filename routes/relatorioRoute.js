@@ -14,4 +14,10 @@ router.get("/admin/relatorios/entregas", auth.autenticarFuncionario, controller.
 router.get("/admin/relatorios/pedidos", auth.autenticarFuncionario, controller.pedidos);
 router.get("/admin/relatorios/produtos", auth.autenticarFuncionario, controller.produtos);
 
+router.get("/admin/relatorios/socios", auth.autenticarFuncionario, controller.socios);
+router.get("/admin/relatorios/desempenho-comercial", auth.autenticarFuncionario, controller.desempenhoComercial);
+router.get("/admin/relatorios/fornecedores", auth.autenticarFuncionario, controller.fornecedores);
+router.get("/admin/relatorios/compras", auth.autenticarFuncionario, controller.compras);
+router.get("/admin/relatorios/funcionarios", auth.autenticarFuncionario, controller.funcionarios);
+
 module.exports = router;

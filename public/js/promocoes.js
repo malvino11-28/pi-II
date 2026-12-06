@@ -66,14 +66,33 @@ document.addEventListener("DOMContentLoaded", () => {
 
         let selec = [];
 
-        for (let i = 0; i <lotes.length; i++) {
+        for (let i = 0; i < lotes.length; i++) {
             if (lotes[i].checked) {
-                selec.push(lotes[i].value);
+                let linha = lotes[i].closest("tr");
+                let campoQtd = linha.querySelector(".qtd-promocao");
+                let qtd = Number(campoQtd.value);
+
+                if (
+                    !Number.isFinite(qtd) ||
+                    qtd <= 0 ||
+                    qtd > Number(campoQtd.max) ||
+                    Number(qtd.toFixed(2)) !== qtd ||
+                    (campoQtd.step === "1" && !Number.isInteger(qtd))
+                ) {
+                    alert("Informe uma quantidade promocional válida.");
+                    return;
+                }
+
+                selec.push({
+                    id: lotes[i].value,
+                    quantidade: qtd
+                });
             }
         }
 
         if (selec.length == 0) {
             alert("Selecione pelo menos um lote.");
+            return;
         }
 
         let obj = {

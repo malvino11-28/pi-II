@@ -94,14 +94,17 @@ async function calcularItensPedido(itens) {
         }
 
         let valor = precoNormal;
+        let codPromo = null;
 
-        let valorPromo = await itemPromoModel.obterValorVigente(
+        let promo = await itemPromoModel.obterValorVigente(
             id,
-            lote.COD_LOTE
+            lote.COD_LOTE,
+            qtd
         );
 
-        if (valorPromo != null) {
-            valor = Math.min(precoNormal, Number(valorPromo));
+        if (promo != null && Number(promo.VALOR_PROMO) < precoNormal) {
+            valor = Number(promo.VALOR_PROMO);
+            codPromo = promo.COD_PROMO;
         }
 
         let centavos = Math.round(valor * 100);
@@ -123,6 +126,7 @@ async function calcularItensPedido(itens) {
             quantidade: qtd,
             valorUnitario: valor,
             valorNormal: precoNormal,
+            codPromo: codPromo,
             subtotalNormal: subtotalNormal,
             subtotal: subtotal
         });
@@ -228,7 +232,9 @@ class PedidoController {
 
             let baixou = await loteModel.baixarEstoque(
                 linha.loteId,
-                linha.quantidade
+                linha.quantidade,
+                linha.codPromo,
+                linha.valorUnitario
             );
 
             if (!baixou) {

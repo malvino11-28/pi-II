@@ -7,19 +7,38 @@ class ItemPromoModel {
     #COD_PROD;
     #COD_LOTE;
     #VALOR_PROMO;
+    #QTD_PROMO;
 
-    constructor(codPromo, codProd, codLote, valor) {
+
+
+    get QTD_PROMO() { return this.#QTD_PROMO; }
+    set QTD_PROMO(v) { this.#QTD_PROMO = v; }
+
+    constructor(codPromo, codProd, codLote, valor, qtdPromo) {
         this.#COD_PROMO = codPromo;
         this.#COD_PROD = codProd;
         this.#COD_LOTE = codLote;
         this.#VALOR_PROMO = valor;
+        this.#QTD_PROMO = qtdPromo;
     }
 
     async cadastrarItemPromo() {
-        let sql = "INSERT INTO ITEM_PROMO (COD_PROMO, COD_PROD, COD_LOTE, VALOR_PROMO) VALUES (?, ?, ?, ?)";
-        let values = [this.#COD_PROMO, this.#COD_PROD, this.#COD_LOTE, this.#VALOR_PROMO];
+        let sql = `
+            INSERT INTO ITEM_PROMO
+                (COD_PROMO, COD_PROD, COD_LOTE, VALOR_PROMO, QTD_PROMO)
+            VALUES (?, ?, ?, ?, ?)
+        `;
+
+        let values = [
+            this.#COD_PROMO,
+            this.#COD_PROD,
+            this.#COD_LOTE,
+            this.#VALOR_PROMO,
+            this.#QTD_PROMO
+        ];
 
         let result = await db.ExecutaComandoNonQuery(sql, values);
+
         return result;
     }
 
@@ -44,7 +63,7 @@ class ItemPromoModel {
 
     async listarLotesVencPromocao() {
         let sql = `SELECT L.COD_LOTE, L.COD_PROD, L.NUM_LOTE, L.EST_LOTE, DATE_FORMAT(L.DATA_VENC_LOTE, '%Y-%m-%d') AS DATA_VENC_LOTE,
-            P.NOME_PROD, P.VALOR_UNI_PROD, P.COD_CAT, P.COD_MAR, C.NOME_CAT, M.NOME_MAR
+            P.NOME_PROD, P.VALOR_UNI_PROD, P.UNI_MEDIDA_PROD, P.COD_CAT, P.COD_MAR, C.NOME_CAT, M.NOME_MAR
             FROM LOTE L
             INNER JOIN PRODUTO P ON P.COD_PROD = L.COD_PROD
             INNER JOIN CATEGORIA C ON C.COD_CAT = P.COD_CAT
@@ -69,8 +88,9 @@ class ItemPromoModel {
         return result;
     }
 
-    async obterValorVigente(idProd, idLote) { // retorna valor promocional quando tem
-        let sql = `SELECT MIN(I.VALOR_PROMO) AS VALOR_PROMO
+    async obterValorVigente(idProd, idLote, quantidade) {
+        let sql = `
+            SELECT I.COD_PROMO, I.VALOR_PROMO, I.QTD_PROMO
             FROM ITEM_PROMO I
             INNER JOIN PROMOCAO P ON P.COD_PROMO = I.COD_PROMO
             INNER JOIN LOTE L ON L.COD_LOTE = I.COD_LOTE
@@ -79,13 +99,25 @@ class ItemPromoModel {
                 AND I.COD_LOTE = ?
                 AND CURDATE() BETWEEN P.DATA_INIC_PROMO AND P.DATA_FIM_PROMO
                 AND L.DATA_VENC_LOTE >= CURDATE()
-                AND L.EST_LOTE > 0
+                AND L.EST_LOTE >= ?
+                AND I.QTD_PROMO >= ?
+                AND I.QTD_PROMO > 0
         `;
-        let values = [idProd, idLote];
+
+        let values = [
+            idProd,
+            idLote,
+            quantidade,
+            quantidade
+        ];
 
         let rows = await db.ExecutaComando(sql, values);
-        
-        return rows[0].VALOR_PROMO;
+
+        if (rows.length > 0) {
+            return rows[0];
+        }
+
+        return null;
     }
 }
 

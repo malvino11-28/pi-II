@@ -77,26 +77,65 @@ class LoteModel {
         return result;
     }
 
-    async baixarEstoque(idLote, quantidade) {
-        let sql = `
-            UPDATE LOTE L
-            INNER JOIN PRODUTO P ON P.COD_PROD = L.COD_PROD
-            SET L.EST_LOTE = L.EST_LOTE - ?,
-                P.QTD_PROD = P.QTD_PROD - ?
-            WHERE L.COD_LOTE = ?
-                AND L.EST_LOTE >= ?
-                AND P.QTD_PROD >= ?
-                AND ? > 0
-        `;
+    async baixarEstoque(idLote, quantidade, codPromo = null, valorPromo = null) {
+        let sql;
+        let values;
 
-        let values = [
-            quantidade,
-            quantidade,
-            idLote,
-            quantidade,
-            quantidade,
-            quantidade
-        ];
+        if (codPromo != null) {
+            sql = `
+                UPDATE LOTE L
+                INNER JOIN PRODUTO P ON P.COD_PROD = L.COD_PROD
+                INNER JOIN ITEM_PROMO I ON I.COD_LOTE = L.COD_LOTE
+                    AND I.COD_PROD = L.COD_PROD
+                INNER JOIN PROMOCAO PR ON PR.COD_PROMO = I.COD_PROMO
+                SET L.EST_LOTE = L.EST_LOTE - ?,
+                    P.QTD_PROD = P.QTD_PROD - ?,
+                    I.QTD_PROMO = I.QTD_PROMO - ?
+                WHERE L.COD_LOTE = ?
+                    AND I.COD_PROMO = ?
+                    AND I.VALOR_PROMO = ?
+                    AND L.EST_LOTE >= ?
+                    AND P.QTD_PROD >= ?
+                    AND I.QTD_PROMO >= ?
+                    AND ? > 0
+                    AND L.DATA_VENC_LOTE >= CURDATE()
+                    AND CURDATE() BETWEEN
+                        PR.DATA_INIC_PROMO AND PR.DATA_FIM_PROMO
+            `;
+
+            values = [
+                quantidade,
+                quantidade,
+                quantidade,
+                idLote,
+                codPromo,
+                valorPromo,
+                quantidade,
+                quantidade,
+                quantidade,
+                quantidade
+            ];
+        } else {
+            sql = `
+                UPDATE LOTE L
+                INNER JOIN PRODUTO P ON P.COD_PROD = L.COD_PROD
+                SET L.EST_LOTE = L.EST_LOTE - ?,
+                    P.QTD_PROD = P.QTD_PROD - ?
+                WHERE L.COD_LOTE = ?
+                    AND L.EST_LOTE >= ?
+                    AND P.QTD_PROD >= ?
+                    AND ? > 0
+            `;
+
+            values = [
+                quantidade,
+                quantidade,
+                idLote,
+                quantidade,
+                quantidade,
+                quantidade
+            ];
+        }
 
         let result = await db.ExecutaComandoNonQuery(sql, values);
 

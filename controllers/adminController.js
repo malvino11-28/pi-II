@@ -1318,7 +1318,7 @@ class adminController {
             });
         }
 
-        if (idLotes.length <= 0) {
+        if (!Array.isArray(idLotes) || idLotes.length <= 0) {
             return res.send({
                 ok: false,
                 msg: "Selecione pelo menos um lote."
@@ -1330,7 +1330,8 @@ class adminController {
         let selec = [];
 
         for (let i = 0; i<idLotes.length;i++) {
-            let id = idLotes[i];
+            let id = Number(idLotes[i].id);
+            let qtd = Number(idLotes[i].quantidade);
 
             if (!id || id <= 0) {
                 return res.send({
@@ -1364,6 +1365,19 @@ class adminController {
                 });
             }
 
+            if (
+                !Number.isFinite(qtd) ||
+                qtd <= 0 ||
+                qtd > Number(lote.EST_LOTE) ||
+                Number(qtd.toFixed(2)) !== qtd ||
+                (lote.UNI_MEDIDA_PROD === "UN" && !Number.isInteger(qtd))
+            ) {
+                return res.send({
+                    ok: false,
+                    msg: "Quantidade promocional inválida."
+                });
+            }
+
             let preco = lote.VALOR_UNI_PROD;
 
             if (!preco || preco <= 0) {
@@ -1373,6 +1387,7 @@ class adminController {
                 });
             }
 
+            lote.QTD_PROMO = qtd;
             selec.push(lote);
         }
 
@@ -1394,7 +1409,13 @@ class adminController {
             let percentCentesimos = Math.round(percentual * 100);
             let valor = Math.round(precoCentavos * (10000 - percentCentesimos) / 10000) / 100;
 
-            let item = new ItemPromoModel(promocao.COD_PROMO, lote.COD_PROD, lote.COD_LOTE, valor);
+            let item = new ItemPromoModel(
+                promocao.COD_PROMO,
+                lote.COD_PROD,
+                lote.COD_LOTE,
+                valor,
+                lote.QTD_PROMO
+            );
 
             let salvouItem = await item.cadastrarItemPromo();
 

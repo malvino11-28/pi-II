@@ -206,6 +206,8 @@
                 <table class="table table-hover align-middle">
                     <thead>
                         <tr>
+                            <th>Estoque</th>
+                            <th>Quantidade promocional</th>
                             <th>Código</th>
                             <th>Nome</th>
                             <th>Desconto</th>
@@ -217,7 +219,7 @@
                     <tbody>
                         <% if (promocoes.length === 0) { %>
                             <tr>
-                                <td colspan="5">Nenhuma promoção cadastrada.</td>
+                                <td colspan="7">Nenhuma promoção cadastrada.</td>
                             </tr>
                         <% } %>
 
@@ -236,6 +238,23 @@
                                 </td>
 
                                 <td>
+    <%= lotes[i].EST_LOTE %>
+    <%= lotes[i].UNI_MEDIDA_PROD %>
+</td>
+
+<td>
+    <input
+        type="number"
+        class="form-control qtd-promocao"
+        min="<%= lotes[i].UNI_MEDIDA_PROD === 'UN' ? 1 : 0.01 %>"
+        max="<%= lotes[i].EST_LOTE %>"
+        step="<%= lotes[i].UNI_MEDIDA_PROD === 'UN' ? 1 : 0.01 %>"
+        value="<%= lotes[i].EST_LOTE %>"
+        aria-label="Quantidade promocional"
+    >
+</td>
+
+                                <td>
                                     <%= formatarData(promocoes[i].DATA_INIC_PROMO) %>
                                     até
                                     <%= formatarData(promocoes[i].DATA_FIM_PROMO) %>
@@ -250,6 +269,11 @@
                                                 R$ <%= Number(itens[j].VALOR_PROMO)
                                                     .toFixed(2).replace('.', ',') %>
                                             </div>
+
+                                            <br>
+<small>
+    Saldo promocional: <%= itens[j].QTD_PROMO %>
+</small>
                                         <% } %>
                                     <% } %>
                                 </td>

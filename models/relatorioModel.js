@@ -66,7 +66,7 @@ class RelatorioModel {
                     ELSE 'Ativa'
                 END AS SITUACAO,
                 P.NOME_PROD, P.UNI_MEDIDA_PROD,
-                M.NOME_MAR, C.NOME_CAT, L.NUM_LOTE, I.VALOR_PROMO
+                M.NOME_MAR, C.NOME_CAT, L.NUM_LOTE, I.VALOR_PROMO, I.QTD_PROMO
             FROM PROMOCAO PR
             INNER JOIN ITEM_PROMO I ON I.COD_PROMO = PR.COD_PROMO
             INNER JOIN PRODUTO P ON P.COD_PROD = I.COD_PROD

@@ -88,6 +88,7 @@
                 <th>Marca / categoria</th>
                 <th>Lote</th>
                 <th>Preço promocional</th>
+                <th>Saldo promocional</th>
             </tr>
         </thead>
 
@@ -118,12 +119,16 @@
                         R$ <%= formatarValor(lista[i].VALOR_PROMO) %>
                         / <%= lista[i].UNI_MEDIDA_PROD %>
                     </td>
+                    <td>
+                        <%= lista[i].QTD_PROMO %>
+                        <%= lista[i].UNI_MEDIDA_PROD %>
+                    </td>
                 </tr>
             <% } %>
 
             <% if (lista.length == 0) { %>
                 <tr>
-                    <td colspan="9">Nenhuma promoção encontrada.</td>
+                    <td colspan="10">Nenhuma promoção encontrada.</td>
                 </tr>
             <% } %>
         </tbody>

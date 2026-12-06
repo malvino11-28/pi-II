@@ -468,7 +468,7 @@ class adminController {
     async rotaAlterarMarca(req, res) {
         let id = req.params.id;
         let marca = new MarcaModel();
-        marca = await marca.obterMarcaId(id);
+        marca = await marca.obterPorId(id);
         res.render("admin/alterarMarca", { marca });
     }
 

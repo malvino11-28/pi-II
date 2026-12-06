@@ -434,7 +434,7 @@ class RelatorioModel {
     async listarRelatorioFornecedores(f = {}) {
         let sql = `
             SELECT F.COD_PESSOA, F.RAZAO_PJ, COUNT(C.COD_COMPRA) AS QTD_COMPRAS,
-                COALESCE(SUM(C.VALOR_TOTAL_COMPRA), 0) AS TOTAL_COMPRAS
+                COALESCE(SUM(C.TOTAL_COMPRA), 0) AS TOTAL_COMPRAS
             FROM PESSOA_JURIDICA F
             LEFT JOIN COMPRA C ON C.COD_PESSOA = F.COD_PESSOA
         `;
@@ -464,7 +464,7 @@ class RelatorioModel {
     async listarCompras(f = {}) {
         let sql = `
             SELECT C.COD_COMPRA, DATE_FORMAT(C.DATA_COMPRA, '%d/%m/%Y') AS DATA,
-                F.RAZAO_PJ, C.STATUS_COMPRA, C.VALOR_TOTAL_COMPRA
+                F.RAZAO_PJ, C.STATUS_COMPRA, C.TOTAL_COMPRA
             FROM COMPRA C
             INNER JOIN PESSOA_JURIDICA F ON F.COD_PESSOA = C.COD_PESSOA
             WHERE 1 = 1

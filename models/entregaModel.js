@@ -87,7 +87,7 @@ class EntregaModel {
             INSERT INTO ENTREGA (COD_PED, COD_END, DATA_ENT, STATUS_ENT)
             SELECT P.COD_PED, EN.COD_END, ?, 'Pendente'
             FROM PEDIDO P
-            INNER JOIN ENDERECO EN ON EN.COD_PESSOA = P.COD_CLI
+            INNER JOIN ENDERECO EN ON EN.COD_PESSOA = P.COD_PESSOA
             WHERE P.COD_PED = ?
                 AND P.STATUS_PED = 'Pendente'
                 AND EN.COD_END = ?

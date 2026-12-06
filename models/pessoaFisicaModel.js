@@ -228,7 +228,7 @@ class PessoaFisicaModel extends PessoaModel {
 
         } else if (tipoLogin === "cliente") {
 
-            sql = "SELECT * FROM PESSOA_FISICA WHERE EMAIL_PESSOA = ? AND SENHA_PF = ?";
+            sql = "SELECT * FROM PESSOA_FISICA WHERE EMAIL_PESSOA = ? AND SENHA_PF = ? AND (MATRICULA_FUN IS NULL OR CHAR_LENGTH(MATRICULA_FUN) = 0)";
 
         } else {
 

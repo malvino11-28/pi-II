@@ -1,0 +1,24 @@
+<%- include('inicio', { titulo: 'Relatório de fornecedores' }) %>
+
+<form method="GET" action="/admin/relatorios/fornecedores" class="filtros">
+    <label>Data inicial
+        <input type="date" name="inicio" value="<%= filtros.inicio %>">
+    </label>
+    <label>Data final
+        <input type="date" name="fim" value="<%= filtros.fim %>">
+    </label>
+    <%- include('filtroFornecedor') %>
+    <label>Quantidade exata de compras
+        <input type="number" name="quantidadeCompras" value="<%= filtros.quantidadeCompras %>" min="0" step="1">
+    </label>
+    <%- include('acoes', { caminho: '/admin/relatorios/fornecedores' }) %>
+</form>
+
+<%- include('tabela', {
+    contagem: 'Fornecedores encontrados',
+    titulos: ['Código', 'Fornecedor', 'Quantidade de compras', 'Valor das compras'],
+    celulas: linha => [linha.COD_PESSOA, linha.RAZAO_PJ, linha.QTD_COMPRAS, 'R$ ' + formatarValor(linha.TOTAL_COMPRAS)],
+    vazio: 'Nenhum fornecedor encontrado.'
+}) %>
+
+<%- include('fim') %>

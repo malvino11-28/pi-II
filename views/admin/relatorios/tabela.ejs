@@ -1,0 +1,28 @@
+<% if (typeof erro !== 'undefined' && erro) { %>
+    <p role="alert" class="alert alert-warning"><%= erro %></p>
+<% } else { %>
+    <p><%= contagem %>: <%= lista.length %></p>
+    <div class="table-responsive">
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <% for (const titulo of titulos) { %>
+                        <th scope="col"><%= titulo %></th>
+                    <% } %>
+                </tr>
+            </thead>
+            <tbody>
+                <% for (const linha of lista) { %>
+                    <tr>
+                        <% for (const valor of celulas(linha)) { %>
+                            <td><%= valor %></td>
+                        <% } %>
+                    </tr>
+                <% } %>
+                <% if (lista.length === 0) { %>
+                    <tr><td colspan="<%= titulos.length %>"><%= vazio %></td></tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+<% } %>

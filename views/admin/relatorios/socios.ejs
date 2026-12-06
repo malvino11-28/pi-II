@@ -1,0 +1,44 @@
+<%- include('inicio', { titulo: 'Relatório de sócios' }) %>
+
+<form method="GET" action="/admin/relatorios/socios" class="filtros">
+    <label>Vencimento a partir de
+        <input type="date" name="inicio" value="<%= filtros.inicio %>">
+    </label>
+    <label>Vencimento até
+        <input type="date" name="fim" value="<%= filtros.fim %>">
+    </label>
+    <label>Status da assinatura
+        <select name="status">
+            <option value="">Todos</option>
+            <% for (const status of ['Ativa', 'Vencida', 'Inativa']) { %>
+                <option value="<%= status %>" <%= filtros.status === status ? 'selected' : '' %>><%= status %></option>
+            <% } %>
+        </select>
+    </label>
+    <label>Tipo de plano
+        <select name="plano">
+            <option value="">Todos</option>
+            <% for (const plano of planos) { %>
+                <option value="<%= plano.COD_PLANO %>" <%= filtros.plano == plano.COD_PLANO ? 'selected' : '' %>>
+                    <%= plano.NOME_PLANO %>
+                </option>
+            <% } %>
+        </select>
+    </label>
+    <label>Somente ativos
+        <input type="checkbox" name="ativos" value="1" <%= filtros.ativos === '1' ? 'checked' : '' %>>
+    </label>
+    <label>Vencem em até 30 dias (ativos)
+        <input type="checkbox" name="proximoVencimento" value="1" <%= filtros.proximoVencimento === '1' ? 'checked' : '' %>>
+    </label>
+    <%- include('acoes', { caminho: '/admin/relatorios/socios' }) %>
+</form>
+
+<%- include('tabela', {
+    contagem: 'Sócios encontrados',
+    titulos: ['Código', 'Sócio', 'Plano', 'Status', 'Vencimento'],
+    celulas: linha => [linha.COD_PESSOA, linha.NOME_PF, linha.NOME_PLANO, linha.SITUACAO, linha.VENCIMENTO],
+    vazio: 'Nenhum sócio encontrado.'
+}) %>
+
+<%- include('fim') %>

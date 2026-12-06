@@ -63,7 +63,7 @@ class MarcaModel {
     return result;
   }
 
-  async obterMarcaId(id) {
+  async obterPorId(id) {
     let sql = "SELECT * FROM MARCA WHERE COD_MAR = ?";
     let value = [id];
 

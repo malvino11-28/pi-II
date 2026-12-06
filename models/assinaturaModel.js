@@ -3,14 +3,24 @@ const Database = require("../database/database");
 class AssinaturaModel { // cod_ass
     #COD_PESSOA;
     #COD_PLANO;
+    #COD_ASS;
     #STATUS_ASS;
     #VENC_ASS;
 
-    constructor(cod_pessoa, cod_plano, status, vencimento) {
+    constructor(cod_pessoa, cod_plano, cod_ass, status, vencimento) {
         this.#COD_PESSOA = cod_pessoa;
         this.#COD_PLANO = cod_plano;
+        this.#COD_ASS = cod_ass;
         this.#STATUS_ASS = status;
         this.#VENC_ASS = vencimento;
+    }
+
+    get COD_ASS() {
+        return this.#COD_ASS;
+    }
+
+    set COD_ASS(value) {
+        this.#COD_ASS = value;
     }
 
     get COD_PESSOA() {
@@ -61,7 +71,7 @@ class AssinaturaModel { // cod_ass
 
         for (let i = 0; i < linhas.length; i++) {
             let linha = linhas[i];
-            let assinatura = new AssinaturaModel(linha["COD_PESSOA"], linha["COD_PLANO"], linha["STATUS_ASS"], linha["VENC_ASS"]);
+            let assinatura = new AssinaturaModel(linha["COD_PESSOA"], linha["COD_PLANO"], linha["COD_ASS"], linha["STATUS_ASS"], linha["VENC_ASS"]);
             
             lista.push(assinatura);
         }

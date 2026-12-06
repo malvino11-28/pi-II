@@ -1,0 +1,21 @@
+<%- include('inicio', { titulo: 'Relatório de compras' }) %>
+
+<form method="GET" action="/admin/relatorios/compras" class="filtros">
+    <%- include('filtroFornecedor') %>
+    <label>Data inicial
+        <input type="date" name="inicio" value="<%= filtros.inicio %>">
+    </label>
+    <label>Data final
+        <input type="date" name="fim" value="<%= filtros.fim %>">
+    </label>
+    <%- include('acoes', { caminho: '/admin/relatorios/compras' }) %>
+</form>
+
+<%- include('tabela', {
+    contagem: 'Compras encontradas',
+    titulos: ['Compra', 'Data', 'Fornecedor', 'Status', 'Valor total'],
+    celulas: linha => [linha.COD_COMPRA, linha.DATA, linha.RAZAO_PJ, linha.STATUS_COMPRA, 'R$ ' + formatarValor(linha.TOTAL_COMPRA)],
+    vazio: 'Nenhuma compra encontrada.'
+}) %>
+
+<%- include('fim') %>

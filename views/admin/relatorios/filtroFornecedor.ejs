@@ -1,0 +1,10 @@
+<label>Fornecedor
+    <select name="fornecedor">
+        <option value="">Todos</option>
+        <% for (const fornecedor of fornecedores) { %>
+            <option value="<%= fornecedor.COD_PESSOA %>" <%= filtros.fornecedor == fornecedor.COD_PESSOA ? 'selected' : '' %>>
+                <%= fornecedor.RAZAO_PJ %>
+            </option>
+        <% } %>
+    </select>
+</label>

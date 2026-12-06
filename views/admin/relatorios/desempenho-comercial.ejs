@@ -1,0 +1,22 @@
+<%- include('inicio', { titulo: 'Relatório de desempenho comercial' }) %>
+
+<p>O ticket médio de cada mês é o valor total dos pedidos não cancelados dividido pela quantidade desses pedidos.</p>
+
+<form method="GET" action="/admin/relatorios/desempenho-comercial" class="filtros">
+    <label>Ticket médio mínimo (R$)
+        <input type="number" name="ticketMin" value="<%= filtros.ticketMin %>" min="0" step="0.01">
+    </label>
+    <label>Ticket médio máximo (R$)
+        <input type="number" name="ticketMax" value="<%= filtros.ticketMax %>" min="0" step="0.01">
+    </label>
+    <%- include('acoes', { caminho: '/admin/relatorios/desempenho-comercial' }) %>
+</form>
+
+<%- include('tabela', {
+    contagem: 'Meses encontrados',
+    titulos: ['Mês/ano', 'Pedidos', 'Valor dos pedidos', 'Ticket médio'],
+    celulas: linha => [linha.MES.slice(5) + '/' + linha.MES.slice(0, 4), linha.QTD_PEDIDOS, 'R$ ' + formatarValor(linha.TOTAL_PEDIDOS), 'R$ ' + formatarValor(linha.TICKET_MEDIO)],
+    vazio: 'Nenhum mês encontrado.'
+}) %>
+
+<%- include('fim') %>

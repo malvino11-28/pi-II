@@ -9,6 +9,17 @@
           href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <link rel="stylesheet" href="/style/admin.css">
+
+    <style>
+        .compra-table {
+            min-width: 0;
+        }
+
+        .compra-table thead {
+            --bs-table-bg: #2c3e50;
+            --bs-table-color: #fff;
+        }
+    </style>
 </head>
 
 <body>
@@ -27,14 +38,23 @@
         </div>
     </header>
 
-    <main class="container py-4">
-        <a href="/admin">Voltar ao painel</a>
-        <h2 class="my-3">Efetuar compra</h2>
+    <div class="page-title-section">
+        <div class="container">
+            <h2 class="page-title">Efetuar compra</h2>
+            <nav class="page-breadcrumb" aria-label="Caminho da página">
+                <a href="/admin"><i class="bi bi-house-door" aria-hidden="true"></i> Início</a>
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                <span aria-current="page">Compra</span>
+            </nav>
+        </div>
+    </div>
 
+    <main class="container mb-5">
         <fieldset id="camposCompra">
-            <!-- Dados da compra -->
-            <section class="card p-3 mb-3">
-                <h3 class="h5 mb-3">Dados da compra</h3>
+            <section class="form-card" aria-labelledby="tituloDadosCompra">
+                <div class="card-header-custom">
+                    <h3 id="tituloDadosCompra"><i class="bi bi-receipt" aria-hidden="true"></i>Dados da compra</h3>
+                </div>
 
                 <div class="row g-3">
                     <div class="col-md-8">
@@ -56,9 +76,10 @@
                 </div>
             </section>
 
-            <!-- Produtos e lotes -->
-            <section class="card p-3 mb-3">
-                <h3 class="h5 mb-3">Itens da compra</h3>
+            <section class="form-card" aria-labelledby="tituloItensCompra">
+                <div class="card-header-custom">
+                    <h3 id="tituloItensCompra"><i class="bi bi-box-seam" aria-hidden="true"></i>Itens da compra</h3>
+                </div>
 
                 <div class="row g-3">
                     <div class="col-md-6">
@@ -115,36 +136,38 @@
                     </div>
 
                     <div class="col-md-4 d-flex align-items-end">
-                        <button type="button" id="btnAdicionarItem" class="btn btn-primary">
+                        <button type="button" id="btnAdicionarItem" class="btn btn-outline-secondary w-100">
+                            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>
                             Adicionar item
                         </button>
                     </div>
                 </div>
 
-                <div class="table-responsive mt-3">
-                    <table class="table align-middle">
+                <div class="table-responsive mt-4">
+                    <table class="table clientes-table compra-table" aria-labelledby="tituloItensCompra">
                         <thead>
                             <tr>
-                                <th>Produto</th>
-                                <th>Lote</th>
-                                <th>Quantidade</th>
-                                <th>Custo unitário</th>
-                                <th>Subtotal</th>
-                                <th>Ação</th>
+                                <th scope="col">Produto</th>
+                                <th scope="col">Lote</th>
+                                <th scope="col">Quantidade</th>
+                                <th scope="col">Custo unitário</th>
+                                <th scope="col">Subtotal</th>
+                                <th scope="col">Ação</th>
                             </tr>
                         </thead>
                         <tbody id="tabelaItens"></tbody>
                     </table>
                 </div>
 
-                <p class="mb-0 text-end fs-5">
+                <p class="border-top pt-3 mt-3 mb-0 text-end fs-5">
                     <strong>Total da compra: <span id="totalCompra">R$ 0,00</span></strong>
                 </p>
             </section>
 
-            <!-- Pagamento -->
-            <section class="card p-3 mb-3">
-                <h3 class="h5 mb-3">Pagamento</h3>
+            <section class="form-card mb-0" aria-labelledby="tituloPagamentoCompra">
+                <div class="card-header-custom">
+                    <h3 id="tituloPagamentoCompra"><i class="bi bi-credit-card" aria-hidden="true"></i>Pagamento</h3>
+                </div>
 
                 <div class="row g-3">
                     <div class="col-md-6">
@@ -177,32 +200,35 @@
                         </div>
                     </div>
 
-                    <div class="table-responsive mt-3">
-                        <table class="table align-middle">
+                    <div class="table-responsive mt-4">
+                        <table class="table clientes-table compra-table" aria-label="Parcelas da compra">
                             <thead>
                                 <tr>
-                                    <th>Parcela</th>
-                                    <th>Vencimento</th>
-                                    <th>Valor</th>
+                                    <th scope="col">Parcela</th>
+                                    <th scope="col">Vencimento</th>
+                                    <th scope="col">Valor</th>
                                 </tr>
                             </thead>
                             <tbody id="tabelaParcelas"></tbody>
                         </table>
                     </div>
 
-                    <p class="mb-0">
+                    <p class="border-top pt-3 mt-3 mb-0 text-end">
                         <strong id="resumoParcelas">Saldo a parcelar: R$ 0,00</strong>
                     </p>
                 </div>
-            </section>
 
-            <button type="button" id="btnConfirmar" class="btn btn-success">
-                Confirmar compra
-            </button>
+                <div class="text-end mt-4">
+                    <button type="button" id="btnConfirmar" class="btn btn-success btn-save">
+                        <i class="bi bi-check-circle me-1" aria-hidden="true"></i>
+                        Confirmar compra
+                    </button>
+                </div>
+            </section>
         </fieldset>
 
         <p id="mensagem" class="mt-3" role="status" aria-live="polite"></p>
-        <a id="novaCompra" href="/admin/efetuar-compra" hidden>Registrar outra compra</a>
+        <a id="novaCompra" class="btn btn-outline-secondary" href="/admin/efetuar-compra" hidden>Registrar outra compra</a>
     </main>
 
     <script src="/js/parcelasCompra.js"></script>

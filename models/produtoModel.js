@@ -10,6 +10,7 @@ class ProdutoModel {
   #UNI_MEDIDA_PROD;
   #VALOR_UNI_PROD;
   #IMAGEM_PROD;
+  #QTD_PROD;
 
   get COD_PROD() {
     return this.#COD_PROD;
@@ -74,26 +75,51 @@ class ProdutoModel {
     this.#IMAGEM_PROD = v;
   }
 
-  constructor(cod_prod, cod_mar, cod_cat, nome, desc, desc_red, uni, valor, img) {
-    this.#COD_PROD = cod_prod;
-    this.#COD_MAR = cod_mar;
-    this.#COD_CAT = cod_cat;
-    this.#NOME_PROD = nome;
-    this.#DESC_PROD = desc;
-    this.#DESC_RED_PROD = desc_red;
-    this.#UNI_MEDIDA_PROD = uni;
-    this.#VALOR_UNI_PROD = valor;
-    this.#IMAGEM_PROD = img;
+  get QTD_PROD() {
+    return this.#QTD_PROD;
+  }
+
+  set QTD_PROD(v) {
+    this.#QTD_PROD = v;
+  }
+
+  constructor(cod_prod, cod_mar, cod_cat, nome, desc, desc_red, uni, valor, img, qtd = 0) {
+      this.#COD_PROD = cod_prod;
+      this.#COD_MAR = cod_mar;
+      this.#COD_CAT = cod_cat;
+      this.#NOME_PROD = nome;
+      this.#DESC_PROD = desc;
+      this.#DESC_RED_PROD = desc_red;
+      this.#UNI_MEDIDA_PROD = uni;
+      this.#VALOR_UNI_PROD = valor;
+      this.#IMAGEM_PROD = img;
+      this.#QTD_PROD = qtd;
   }
 
   async cadastrarProduto() {
-    let sql = "INSERT INTO PRODUTO (COD_MAR, COD_CAT, NOME_PROD, DESC_PROD, DESC_RED_PROD, UNI_MEDIDA_PROD, VALOR_UNI_PROD, IMAGEM_PROD) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-    let values = [this.#COD_MAR, this.#COD_CAT, this.#NOME_PROD, this.#DESC_PROD, this.#DESC_RED_PROD, this.#UNI_MEDIDA_PROD, this.#VALOR_UNI_PROD, this.#IMAGEM_PROD];
-    let db = new Database();
+      let sql = `INSERT INTO PRODUTO
+          (COD_MAR, COD_CAT, NOME_PROD, DESC_PROD,
+          DESC_RED_PROD, UNI_MEDIDA_PROD, VALOR_UNI_PROD,
+          IMAGEM_PROD, QTD_PROD)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
-    let result = await db.ExecutaComandoLastInserted(sql, values);
+      let values = [
+          this.#COD_MAR,
+          this.#COD_CAT,
+          this.#NOME_PROD,
+          this.#DESC_PROD,
+          this.#DESC_RED_PROD,
+          this.#UNI_MEDIDA_PROD,
+          this.#VALOR_UNI_PROD,
+          this.#IMAGEM_PROD,
+          0
+      ];
 
-    return result;
+      let db = new Database();
+
+      let result = await db.ExecutaComandoLastInserted(sql, values);
+
+      return result;
   }
 
   async listarProdutos() {
@@ -110,8 +136,18 @@ class ProdutoModel {
       if (linha["IMAGEM_PROD"] != null) {
         imagemBase64 = "data:image/png;base64," + linha["IMAGEM_PROD"].toString("base64");
       }
-      let produto = new ProdutoModel(linha['COD_PROD'], linha['COD_MAR'], linha['COD_CAT'], linha['NOME_PROD'], linha['DESC_PROD'], linha['DESC_RED_PROD'], linha['UNI_MEDIDA_PROD'], linha['VALOR_UNI_PROD'], imagemBase64);
-      
+      let produto = new ProdutoModel(
+        linha["COD_PROD"],
+        linha["COD_MAR"],
+        linha["COD_CAT"],
+        linha["NOME_PROD"],
+        linha["DESC_PROD"],
+        linha["DESC_RED_PROD"],
+        linha["UNI_MEDIDA_PROD"],
+        linha["VALOR_UNI_PROD"],
+        imagemBase64,
+        linha["QTD_PROD"]
+    );      
       lista.push(produto);
     }
 
@@ -162,8 +198,18 @@ class ProdutoModel {
         imagemBase64 = "data:image/png;base64," + linha["IMAGEM_PROD"].toString("base64");
       }
 
-      let produto = new ProdutoModel(linha['COD_PROD'], linha['COD_MAR'], linha['COD_CAT'], linha['NOME_PROD'], linha['DESC_PROD'], linha['DESC_RED_PROD'], linha['UNI_MEDIDA_PROD'], linha['VALOR_UNI_PROD'], imagemBase64);
-
+      let produto = new ProdutoModel(
+        linha["COD_PROD"],
+        linha["COD_MAR"],
+        linha["COD_CAT"],
+        linha["NOME_PROD"],
+        linha["DESC_PROD"],
+        linha["DESC_RED_PROD"],
+        linha["UNI_MEDIDA_PROD"],
+        linha["VALOR_UNI_PROD"],
+        imagemBase64,
+        linha["QTD_PROD"]
+      );
       if (linha['IMAGEM_PROD'] != null) {
         produto.imagemBase64 = global.CAMINHO_IMG_BROWSER + linha["IMAGEM_PROD"];
         produto.possuiImagem = true;

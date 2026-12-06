@@ -1,18 +1,18 @@
 const Database = require("../database/database");
 
+const db = new Database();
+
 class LoteModel {
     #COD_LOTE;
     #COD_PROD;
-    #COD_PROMO;
     #NUM_LOTE;
     #DATA_FAB_LOTE;
     #DATA_VENC_LOTE;
     #EST_LOTE;
 
-    constructor( id, idProd, idPromo, numLote, dataFab, dataVenc, estoque) { 
+    constructor(id, idProd, numLote, dataFab, dataVenc, estoque) {
         this.#COD_LOTE = id;
         this.#COD_PROD = idProd;
-        this.#COD_PROMO = idPromo;
         this.#NUM_LOTE = numLote;
         this.#DATA_FAB_LOTE = dataFab;
         this.#DATA_VENC_LOTE = dataVenc;
@@ -24,9 +24,6 @@ class LoteModel {
 
     get COD_PROD() { return this.#COD_PROD; }
     set COD_PROD(v) { this.#COD_PROD = v; }
-
-    get COD_PROMO() { return this.#COD_PROMO; }
-    set COD_PROMO(v) { this.#COD_PROMO = v; }
 
     get NUM_LOTE() { return this.#NUM_LOTE; }
     set NUM_LOTE(v) { this.#NUM_LOTE = v; }
@@ -41,50 +38,83 @@ class LoteModel {
     set EST_LOTE(v) { this.#EST_LOTE = v; }
 
     async listarLotesDisponiveis(idProduto) {
-        let sql = "SELECT * FROM LOTE WHERE COD_PROD = ? AND EST_LOTE > 0 AND DATA_VENC_LOTE >= CURDATE() ORDER BY DATA_VENC_LOTE ASC";
+        let sql = `
+            SELECT * FROM LOTE
+            WHERE COD_PROD = ?
+                AND EST_LOTE > 0
+                AND DATA_VENC_LOTE >= CURDATE()
+            ORDER BY DATA_VENC_LOTE ASC
+        `;
+
         let values = [idProduto];
-        let db = new Database();
 
         let linhas = await db.ExecutaComando(sql, values);
+
         return linhas;
     }
 
     async adicionarEstoque(idLote, idProduto, quantidade) {
-        const sql = "UPDATE LOTE SET EST_LOTE = EST_LOTE + ? WHERE COD_LOTE = ? AND COD_PROD = ? AND ? > 0";
+        let sql = `
+            UPDATE LOTE L
+            INNER JOIN PRODUTO P ON P.COD_PROD = L.COD_PROD
+            SET L.EST_LOTE = L.EST_LOTE + ?,
+                P.QTD_PROD = P.QTD_PROD + ?
+            WHERE L.COD_LOTE = ?
+                AND L.COD_PROD = ?
+                AND ? > 0
+        `;
 
-        const valores = [quantidade, idLote, idProduto, quantidade];
-        const banco = new Database();
-
-        return banco.ExecutaComandoNonQuery(sql, valores);
-    }
-
-    async baixarEstoque(idLote, quantidade) {
-        let sql = "UPDATE LOTE SET EST_LOTE = EST_LOTE - ? WHERE COD_LOTE = ? AND EST_LOTE >= ?";
         let values = [
             quantidade,
+            quantidade,
             idLote,
+            idProduto,
             quantidade
         ];
 
-        let db = new Database();
         let result = await db.ExecutaComandoNonQuery(sql, values);
 
         return result;
+    }
 
+    async baixarEstoque(idLote, quantidade) {
+        let sql = `
+            UPDATE LOTE L
+            INNER JOIN PRODUTO P ON P.COD_PROD = L.COD_PROD
+            SET L.EST_LOTE = L.EST_LOTE - ?,
+                P.QTD_PROD = P.QTD_PROD - ?
+            WHERE L.COD_LOTE = ?
+                AND L.EST_LOTE >= ?
+                AND P.QTD_PROD >= ?
+                AND ? > 0
+        `;
+
+        let values = [
+            quantidade,
+            quantidade,
+            idLote,
+            quantidade,
+            quantidade,
+            quantidade
+        ];
+
+        let result = await db.ExecutaComandoNonQuery(sql, values);
+
+        return result;
     }
 
     async obterLoteId(id) {
-        let sql = "SELECT * FROM LOTE WHERE COD_LOTE = ? ";
+        let sql = "SELECT * FROM LOTE WHERE COD_LOTE = ?";
         let values = [id];
-        let db = new Database();
+
         let linhas = await db.ExecutaComando(sql, values);
 
         if (linhas.length > 0) {
             let linha = linhas[0];
+
             let lote = new LoteModel(
                 linha["COD_LOTE"],
                 linha["COD_PROD"],
-                linha["COD_PROMO"],
                 linha["NUM_LOTE"],
                 linha["DATA_FAB_LOTE"],
                 linha["DATA_VENC_LOTE"],
@@ -93,13 +123,15 @@ class LoteModel {
 
             return lote;
         }
+
         return null;
     }
 
     async cadastrarLote() {
         let sql = `
             INSERT INTO LOTE
-                (COD_PROD, NUM_LOTE, DATA_FAB_LOTE, DATA_VENC_LOTE, EST_LOTE)
+                (COD_PROD, NUM_LOTE, DATA_FAB_LOTE,
+                 DATA_VENC_LOTE, EST_LOTE)
             VALUES (?, ?, ?, ?, ?)
         `;
 
@@ -111,23 +143,52 @@ class LoteModel {
             this.#EST_LOTE
         ];
 
-        let banco = new Database();
-        this.#COD_LOTE = await banco.ExecutaComandoLastInserted(sql, values);
+        this.#COD_LOTE = await db.ExecutaComandoLastInserted(
+            sql, values
+        );
 
-        return this.#COD_LOTE > 0;
+        if (this.#COD_LOTE > 0) {
+            let sqlProduto = `
+                UPDATE PRODUTO P
+                SET QTD_PROD = (
+                    SELECT COALESCE(SUM(L.EST_LOTE), 0)
+                    FROM LOTE L
+                    WHERE L.COD_PROD = P.COD_PROD
+                )
+                WHERE P.COD_PROD = ?
+            `;
+
+            let valuesProduto = [this.#COD_PROD];
+
+            await db.ExecutaComandoNonQuery(
+                sqlProduto, valuesProduto
+            );
+
+            return true;
+        }
+
+        return false;
     }
 
     async listarLoteProduto(idProduto) {
-        let sql = "SELECT * FROM LOTE WHERE COD_PROD = ? ";
+        let sql = "SELECT * FROM LOTE WHERE COD_PROD = ?";
         let values = [idProduto];
-        let db = new Database();
+
         let result = await db.ExecutaComando(sql, values);
 
         return result;
     }
 
     async atualizarLote() {
-        let sql = "UPDATE LOTE SET NUM_LOTE = ?, DATA_FAB_LOTE = ?, DATA_VENC_LOTE = ?, EST_LOTE = ? WHERE COD_LOTE = ? AND COD_PROD = ?";
+        let sql = `
+            UPDATE LOTE
+            SET NUM_LOTE = ?,
+                DATA_FAB_LOTE = ?,
+                DATA_VENC_LOTE = ?,
+                EST_LOTE = ?
+            WHERE COD_LOTE = ? AND COD_PROD = ?
+        `;
+
         let values = [
             this.#NUM_LOTE,
             this.#DATA_FAB_LOTE,
@@ -136,42 +197,65 @@ class LoteModel {
             this.#COD_LOTE,
             this.#COD_PROD
         ];
-        let db = new Database();
+
         let result = await db.ExecutaComandoNonQuery(sql, values);
 
-        return result;
+        if (result) {
+            let sqlProduto = `
+                UPDATE PRODUTO P
+                SET QTD_PROD = (
+                    SELECT COALESCE(SUM(L.EST_LOTE), 0)
+                    FROM LOTE L
+                    WHERE L.COD_PROD = P.COD_PROD
+                )
+                WHERE P.COD_PROD = ?
+            `;
+
+            let valuesProduto = [this.#COD_PROD];
+
+            await db.ExecutaComandoNonQuery(
+                sqlProduto, valuesProduto
+            );
+
+            return true;
+        }
+
+        return false;
     }
 
     async excluirLote(id) {
+        let lote = await this.obterLoteId(id);
+
+        if (!lote) {
+            return false;
+        }
+
         let sql = "DELETE FROM LOTE WHERE COD_LOTE = ?";
         let values = [id];
-        let db = new Database();
+
         let result = await db.ExecutaComandoNonQuery(sql, values);
 
-        return result;
-    }
+        if (result) {
+            let sqlProduto = `
+                UPDATE PRODUTO P
+                SET QTD_PROD = (
+                    SELECT COALESCE(SUM(L.EST_LOTE), 0)
+                    FROM LOTE L
+                    WHERE L.COD_PROD = P.COD_PROD
+                )
+                WHERE P.COD_PROD = ?
+            `;
 
-    async obterLoteId(id) {
-        let sql = "SELECT * FROM LOTE WHERE COD_LOTE = ? ";
-        let values = [id];
-        let db = new Database();
-        let linhas = await db.ExecutaComando(sql, values);
+            let valuesProduto = [lote.COD_PROD];
 
-        if (linhas.length > 0) {
-            let linha = linhas[0];
-            let lote = new LoteModel(
-                linha["COD_LOTE"],
-                linha["COD_PROD"],
-                linha["COD_PROMO"],
-                linha["NUM_LOTE"],
-                linha["DATA_FAB_LOTE"],
-                linha["DATA_VENC_LOTE"],
-                linha["EST_LOTE"]
+            await db.ExecutaComandoNonQuery(
+                sqlProduto, valuesProduto
             );
 
-            return lote;
+            return true;
         }
-        return null;
+
+        return false;
     }
 }
 

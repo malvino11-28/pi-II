@@ -333,6 +333,7 @@
               <th>Descrição Reduzida</th>
               <th>Medida</th>
               <th>Valor</th>
+              <th>Estoque total</th>
               <th>Imagem</th>
               <th>Ações</th>
             </tr>
@@ -357,7 +358,10 @@
                   <td><%= produtos[i].DESC_PROD%></td>
                   <td><%= produtos[i].DESC_RED_PROD%></td>
                   <td><%= produtos[i].UNI_MEDIDA_PROD %></td>
-                  <td><%= produtos[i].VALOR_UNI_PROD %></td>
+                  <td>
+                      <%= produtos[i].QTD_PROD %>
+                      <%= produtos[i].UNI_MEDIDA_PROD %>
+                  </td>
                   <td class="text-center">
                   <% if (produtos[i].IMAGEM_PROD) { %>
                     <i class="bi bi-check-circle-fill text-success"></i>  
@@ -384,7 +388,7 @@
               <% } %>
             <% } else { %>
               <tr>
-                <td colspan="9" class="sem-clientes">
+                <td colspan="11" class="sem-clientes">
                   <i class="bi bi-people"></i>
                   <p>Nenhum produto cadastrado.</p>
                 </td>

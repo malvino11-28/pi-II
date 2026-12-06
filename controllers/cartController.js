@@ -1,9 +1,5 @@
-const FormaRecebimentoModel = require("../models/formaRecebimentoModel");
-const PessoaFisicaModel = require("../models/pessoaFisicaModel");
-
 class cartController {
     async rotaCarrinho(req, res) {
-        let formaRecebimento = new FormaRecebimentoModel();
         let cod = req.cookies.UserLogado;
 
         let formas = ["PIX", "Cartão", "Dinheiro"];
@@ -12,7 +8,6 @@ class cartController {
             formasPagamento: formas,
             usuario: cod
         });
-        
     }
 }
 

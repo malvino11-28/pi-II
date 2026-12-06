@@ -505,10 +505,10 @@ class adminController {
             dataVencimento > dataFabricacao
         ) {
             if (id > 0) {
-                let lote = new LoteModel(id, idProduto, null, numeroLote.trim(), dataFabricacao, dataVencimento, estoque);
+                let lote = new LoteModel(id, idProduto, numeroLote.trim(), dataFabricacao, dataVencimento, estoque);
                 result = await lote.atualizarLote();
             } else {
-                let lote = new LoteModel(0, idProduto, null, numeroLote.trim(), dataFabricacao, dataVencimento, estoque);
+                let lote = new LoteModel(id, idProduto, numeroLote.trim(), dataFabricacao, dataVencimento, estoque);
                 result = await lote.cadastrarLote();
             }
             res.send({ ok: result });
@@ -1169,7 +1169,6 @@ class adminController {
                     let lote = new LoteModel(
                         0,
                         dados.idProduto,
-                        null,
                         novo.numeroLote.trim(),
                         novo.dataFabricacao || null,
                         novo.dataVencimento,

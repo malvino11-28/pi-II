@@ -260,7 +260,7 @@ class RelatorioModel {
         let sql = `
             SELECT P.COD_PROD, P.NOME_PROD, P.UNI_MEDIDA_PROD,
                 P.VALOR_UNI_PROD, M.NOME_MAR, C.NOME_CAT,
-                COALESCE(E.ESTOQUE_TOTAL, 0) AS ESTOQUE_TOTAL,
+                P.QTD_PROD AS ESTOQUE_TOTAL,
                 COALESCE(E.ESTOQUE_DISPONIVEL, 0)
                     AS ESTOQUE_DISPONIVEL,
                 DATE_FORMAT(E.MENOR_VALIDADE, '%d/%m/%Y')
@@ -272,7 +272,6 @@ class RelatorioModel {
 
             LEFT JOIN (
                 SELECT COD_PROD,
-                    SUM(EST_LOTE) AS ESTOQUE_TOTAL,
                     SUM(
                         CASE
                             WHEN DATA_VENC_LOTE >= CURDATE()
@@ -408,13 +407,15 @@ class RelatorioModel {
 
     async listarDesempenhoComercial(f = {}) {
         let sql = `
-            SELECT DATE_FORMAT(P.DATA_PED, '%Y-%m') AS MES,
-                COUNT(*) AS QTD_PEDIDOS, SUM(P.TOTAL_PED) AS TOTAL_PEDIDOS,
-                ROUND(AVG(P.TOTAL_PED), 2) AS TICKET_MEDIO
-            FROM PEDIDO P
-            WHERE P.STATUS_PED <> 'Cancelado'
-            GROUP BY MES
-            HAVING 1 = 1
+            SELECT
+                P.COD_PROD,
+                P.NOME_PROD,
+                P.QTD_PROD,
+                COALESCE(SUM(L.EST_LOTE), 0) AS SOMA_LOTES
+            FROM PRODUTO P
+            LEFT JOIN LOTE L ON L.COD_PROD = P.COD_PROD
+            GROUP BY P.COD_PROD, P.NOME_PROD, P.QTD_PROD
+            HAVING P.QTD_PROD <> COALESCE(SUM(L.EST_LOTE), 0);
         `;
         const valores = [];
         if (f.ticketMin != null && f.ticketMin !== "") {

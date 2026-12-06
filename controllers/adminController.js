@@ -12,6 +12,7 @@ const CompraModel = require("../models/compraModel");
 const ItemCompraModel = require("../models/itemCompraModel");
 const ContasPagarModel = require("../models/contasPagarModel");
 const ItemPromoModel = require("../models/itemPromoModel");
+const gerarParcelasCompra = require("../public/js/parcelasCompra");
 
 const {
     somenteNumeros,
@@ -964,7 +965,7 @@ class adminController {
 
         try {
             
-            let { idFornecedor, dataCompra, itens, valorPago, parcelas = [] } = req.body || {};
+            let { idFornecedor, dataCompra, itens, valorPago, quantidadeParcelas = 0, primeiroVencimento } = req.body || {};
 
             if (!/^\d+$/.test(String(idFornecedor)) || Number(idFornecedor) <= 0) {
                 return res.status(400).send({ ok: false, msg: "Selecione um fornecedor." });
@@ -1114,36 +1115,33 @@ class adminController {
 
             let pagoCentavos = paraCentesimos(valorPago);
 
-            if (!Number.isFinite(pagoCentavos) || pagoCentavos < 0 || !Array.isArray(parcelas)) {
+            if (!Number.isFinite(pagoCentavos) || pagoCentavos > totalCentavos) {
                 return res.status(400).send({ ok: false, msg: "Confira os dados de pagamento." });
             }
 
-            let somaCentavos = pagoCentavos;
+            let saldoCentavos = totalCentavos - pagoCentavos;
             let contas = [];
 
-            for (let parcela of parcelas) {
-                let valorCentavos = paraCentesimos(parcela?.valor);
-
-                if (!Number.isFinite(valorCentavos) || valorCentavos <= 0 ||
-                    !dataValidaCompra(parcela?.dataVencimento)) {
+            if (saldoCentavos > 0) {
+                if (!dataValidaCompra(primeiroVencimento) || primeiroVencimento < dataCompra) {
                     return res.status(400).send({
                         ok: false,
-                        msg: "Confira o valor e o vencimento de cada parcela."
+                        msg: "Informe um primeiro vencimento igual ou posterior à data da compra."
                     });
                 }
 
-                somaCentavos += valorCentavos;
+                contas = gerarParcelasCompra(saldoCentavos, quantidadeParcelas, primeiroVencimento);
 
-                contas.push({
-                    valor: valorCentavos / 100,
-                    vencimento: parcela.dataVencimento
-                });
-            }
-
-            if (somaCentavos !== totalCentavos) {
+                if (contas.length === 0) {
+                    return res.status(400).send({
+                        ok: false,
+                        msg: "Confira a quantidade de parcelas e os vencimentos."
+                    });
+                }
+            } else if (quantidadeParcelas !== 0) {
                 return res.status(400).send({
                     ok: false,
-                    msg: "O valor pago mais as parcelas deve ser igual ao total da compra."
+                    msg: "A compra já está quitada. Confira a condição de pagamento."
                 });
             }
 
@@ -1209,7 +1207,7 @@ class adminController {
                     codCompra,
                     contas[i].vencimento,
                     null,
-                    contas[i].valor,
+                    contas[i].centavos / 100,
                     "PENDENTE",
                     i + 1
                 );

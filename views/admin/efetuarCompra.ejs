@@ -164,21 +164,16 @@
 
                 <div id="areaParcelas" class="mt-3" hidden>
                     <div class="row g-3">
-                        <div class="col-md-4">
-                            <label for="valorParcela" class="form-label">Valor da parcela (R$)</label>
-                            <input type="number" id="valorParcela" class="form-control"
-                                   min="0.01" max="99999999.99" step="0.01" required>
+                        <div class="col-md-6">
+                            <label for="quantidadeParcelas" class="form-label">Quantidade de parcelas</label>
+                            <input type="number" id="quantidadeParcelas" class="form-control"
+                                   min="1" step="1" value="1" required>
                         </div>
 
-                        <div class="col-md-4">
-                            <label for="vencimentoParcela" class="form-label">Vencimento</label>
-                            <input type="date" id="vencimentoParcela" class="form-control" required>
-                        </div>
-
-                        <div class="col-md-4 d-flex align-items-end">
-                            <button type="button" id="btnAdicionarParcela" class="btn btn-outline-primary">
-                                Adicionar parcela
-                            </button>
+                        <div class="col-md-6">
+                            <label for="primeiroVencimento" class="form-label">Primeiro vencimento</label>
+                            <input type="date" id="primeiroVencimento" class="form-control" required>
+                            <small class="form-text">As próximas parcelas vencem mensalmente.</small>
                         </div>
                     </div>
 
@@ -189,7 +184,6 @@
                                     <th>Parcela</th>
                                     <th>Vencimento</th>
                                     <th>Valor</th>
-                                    <th>Ação</th>
                                 </tr>
                             </thead>
                             <tbody id="tabelaParcelas"></tbody>
@@ -197,7 +191,7 @@
                     </div>
 
                     <p class="mb-0">
-                        <strong id="resumoParcelas">Falta distribuir: R$ 0,00</strong>
+                        <strong id="resumoParcelas">Saldo a parcelar: R$ 0,00</strong>
                     </p>
                 </div>
             </section>
@@ -211,9 +205,9 @@
         <a id="novaCompra" href="/admin/efetuar-compra" hidden>Registrar outra compra</a>
     </main>
 
+    <script src="/js/parcelasCompra.js"></script>
     <script>
         let itensCompra = [];
-        let parcelas = [];
         let consultaLotes = 0;
 
         function campo(id) {
@@ -242,28 +236,39 @@
             return total;
         }
 
-        function totalParcelas() {
-            let total = 0;
-
-            for (let parcela of parcelas) {
-                total += parcela.centavos;
-            }
-
-            return total;
-        }
-
         function atualizarTotais() {
             let total = totalCompra();
             campo("totalCompra").textContent = moeda(total);
+            campo("primeiroVencimento").min = campo("dataCompra").value;
 
-            let entrada = Math.round((campo("entrada").valueAsNumber || 0) * 100);
-            let diferenca = total - entrada - totalParcelas();
+            let tabela = campo("tabelaParcelas");
+            tabela.textContent = "";
 
-            if (diferenca < 0) {
-                campo("resumoParcelas").textContent =
-                    "Entrada e parcelas excedem o total em " + moeda(-diferenca);
-            } else {
-                campo("resumoParcelas").textContent = "Falta distribuir: " + moeda(diferenca);
+            if (campo("condicao").value !== "prazo") {
+                return;
+            }
+
+            let entradaCentavos = Math.round(campo("entrada").valueAsNumber * 100);
+            let saldoCentavos = total - entradaCentavos;
+            campo("resumoParcelas").textContent = "Saldo a parcelar: " + moeda(Math.max(0, saldoCentavos || 0));
+
+            if (!campo("entrada").validity.valid || !campo("primeiroVencimento").validity.valid) {
+                return;
+            }
+
+            let parcelas = gerarParcelasCompra(
+                saldoCentavos,
+                campo("quantidadeParcelas").valueAsNumber,
+                campo("primeiroVencimento").value
+            );
+
+            for (let i = 0; i < parcelas.length; i++) {
+                let parcela = parcelas[i];
+                let linha = tabela.insertRow();
+
+                linha.insertCell().textContent = i + 1;
+                linha.insertCell().textContent = parcela.vencimento.split("-").reverse().join("/");
+                linha.insertCell().textContent = moeda(parcela.centavos);
             }
         }
 
@@ -472,46 +477,11 @@
         });
 
         campo("entrada").addEventListener("input", atualizarTotais);
+        campo("quantidadeParcelas").addEventListener("input", atualizarTotais);
+        campo("primeiroVencimento").addEventListener("input", atualizarTotais);
+        campo("dataCompra").addEventListener("input", atualizarTotais);
 
-        campo("btnAdicionarParcela").addEventListener("click", function () {
-            if (!campo("valorParcela").reportValidity() ||
-                !campo("vencimentoParcela").reportValidity()) {
-                return;
-            }
-
-            parcelas.push({
-                centavos: Math.round(campo("valorParcela").valueAsNumber * 100),
-                vencimento: campo("vencimentoParcela").value
-            });
-
-            campo("valorParcela").value = "";
-            campo("vencimentoParcela").value = "";
-            mostrarParcelas();
-            mostrarMensagem("");
-        });
-
-        function mostrarParcelas() {
-            let tabela = campo("tabelaParcelas");
-            tabela.textContent = "";
-
-            for (let i = 0; i < parcelas.length; i++) {
-                let parcela = parcelas[i];
-                let linha = tabela.insertRow();
-
-                linha.insertCell().textContent = i + 1;
-                linha.insertCell().textContent = parcela.vencimento.split("-").reverse().join("/");
-                linha.insertCell().textContent = moeda(parcela.centavos);
-
-                linha.insertCell().appendChild(botaoRemover(function () {
-                    parcelas.splice(i, 1);
-                    mostrarParcelas();
-                }));
-            }
-
-            atualizarTotais();
-        }
-
-        // Envia uma única compra com todos os itens e parcelas.
+        // Envia os itens e a condição usada para gerar as parcelas no servidor.
         campo("btnConfirmar").addEventListener("click", async function () {
             if (!campo("fornecedor").reportValidity() || !campo("dataCompra").reportValidity()) {
                 return;
@@ -529,33 +499,30 @@
 
             let total = totalCompra();
             let pagoCentavos = total;
-            let parcelasParaEnviar = [];
+            let quantidadeParcelas = 0;
+            let primeiroVencimento = null;
 
             if (campo("condicao").value === "prazo") {
-                if (!campo("entrada").reportValidity()) return;
-
-                if (campo("valorParcela").value || campo("vencimentoParcela").value) {
-                    mostrarMensagem("Há uma parcela em edição. Adicione-a à tabela ou limpe seus campos.");
+                if (!campo("entrada").reportValidity() ||
+                    !campo("quantidadeParcelas").reportValidity() ||
+                    !campo("primeiroVencimento").reportValidity()) {
                     return;
                 }
 
                 pagoCentavos = Math.round(campo("entrada").valueAsNumber * 100);
+                quantidadeParcelas = campo("quantidadeParcelas").valueAsNumber;
+                primeiroVencimento = campo("primeiroVencimento").value;
+
+                if (pagoCentavos >= total) {
+                    mostrarMensagem("Na compra a prazo, a entrada deve ser menor que o total da compra.");
+                    return;
+                }
+
+                let parcelas = gerarParcelasCompra(total - pagoCentavos, quantidadeParcelas, primeiroVencimento);
 
                 if (parcelas.length === 0) {
-                    mostrarMensagem("Adicione pelo menos uma parcela ou selecione Compra já quitada.");
+                    mostrarMensagem("Confira a quantidade de parcelas e os vencimentos.");
                     return;
-                }
-
-                if (pagoCentavos + totalParcelas() !== total) {
-                    mostrarMensagem("A entrada mais as parcelas deve fechar com o total da compra.");
-                    return;
-                }
-
-                for (let parcela of parcelas) {
-                    parcelasParaEnviar.push({
-                        valor: parcela.centavos / 100,
-                        dataVencimento: parcela.vencimento
-                    });
                 }
             }
 
@@ -569,7 +536,8 @@
                 dataCompra: campo("dataCompra").value,
                 itens: itens,
                 valorPago: pagoCentavos / 100,
-                parcelas: parcelasParaEnviar
+                quantidadeParcelas: quantidadeParcelas,
+                primeiroVencimento: primeiroVencimento
             };
 
             campo("camposCompra").disabled = true;

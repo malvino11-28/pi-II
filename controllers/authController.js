@@ -28,45 +28,41 @@ class authController {
     }
 
     async rotaLogin(req, res) {
-        const user = req.body.identificacao;
-        const senha = req.body.senha;
-        const user_tipo = req.body.tipoLogin;
+        const { identificacao, senha, tipoLogin } = req.body || {};
+        const ehFuncionario = tipoLogin === "funcionario";
 
-        if (user_tipo === "funcionario") {
-            let msg = "Matrícula ou senha inválidos!";
-            let funcionario = new PessoaFisicaModel();
-            funcionario = await funcionario.validar(user, senha, user_tipo);
-
-            if (funcionario) {
-                res.cookie("UserLogado", funcionario.COD_PESSOA);
-                return res.redirect("admin");
-            }
-
+        if (tipoLogin !== "cliente" && !ehFuncionario) {
             return res.render("auth/login", {
-                mensagem: msg,
-                tipo_usuario: user_tipo
-            });
-
-        } else if (user_tipo === "cliente") {
-            
-            let msg = "E-mail ou senha inválidos!";
-            let cliente = new PessoaFisicaModel();
-            cliente = await cliente.validar(user.trim().toLowerCase(), senha, user_tipo);
-
-            if (cliente) {
-                res.cookie("UserLogado", cliente.COD_PESSOA);
-                return res.redirect("/cliente");
-            }
-
-            return res.render("auth/login", {
-                mensagem: msg,
-                tipo_usuario: user_tipo
-            });
-        } else {
-            return res.render("auth/login", {
-                mensagem: "Tipo de usuário inválido!"
+                mensagem: "Tipo de usuário inválido!",
+                tipo_usuario: "cliente"
             });
         }
+
+        if (typeof identificacao !== "string" || !identificacao.trim() ||
+            typeof senha !== "string" || !senha) {
+            return res.render("auth/login", {
+                mensagem: ehFuncionario ? "Informe a matrícula e a senha." : "Informe o e-mail e a senha.",
+                tipo_usuario: tipoLogin
+            });
+        }
+
+        const usuario = identificacao.trim();
+        const pessoa = new PessoaFisicaModel();
+        const usuarioValidado = await pessoa.validar(
+            ehFuncionario ? usuario : usuario.toLowerCase(),
+            senha,
+            tipoLogin
+        );
+
+        if (usuarioValidado) {
+            res.cookie("UserLogado", usuarioValidado.COD_PESSOA);
+            return res.redirect(ehFuncionario ? "/admin" : "/cliente");
+        }
+
+        return res.render("auth/login", {
+            mensagem: ehFuncionario ? "Matrícula ou senha inválidos!" : "E-mail ou senha inválidos!",
+            tipo_usuario: tipoLogin
+        });
     }
 
     rotaLogout(req, res) {

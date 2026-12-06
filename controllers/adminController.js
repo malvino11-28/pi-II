@@ -627,7 +627,7 @@ class adminController {
             let entregaModel = new EntregaModel();
             let enderecoModel = new EnderecoModel();
             let entrega = await entregaModel.obterEntregaPedido(id);
-            let enderecos = await enderecoModel.listarEnderecosCliente(pedido.COD_CLI);
+            let enderecos = await enderecoModel.listarEnderecosCliente(pedido.COD_PESSOA);
 
             return res.render("admin/controlePedido", {
                 pedido,

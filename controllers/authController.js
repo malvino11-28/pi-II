@@ -69,6 +69,11 @@ class authController {
         }
     }
 
+    rotaLogout(req, res) {
+        res.clearCookie("UserLogado");
+        return res.redirect(303, "/login");
+    }
+
     async rotaCadastroView(req, res) {
         res.render("auth/cadastro");
     }

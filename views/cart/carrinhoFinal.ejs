@@ -162,9 +162,10 @@
                             required
                         >
                             <option value="">Selecione uma forma de pagamento</option>
+
                             <% for (let i = 0; i < formasPagamento.length; i++) { %>
-                                <option value="<%= formasPagamento[i].COD_RECEB %>">
-                                    <%= formasPagamento[i].NOME_RECEB %>
+                                <option value="<%= formasPagamento[i] %>">
+                                    <%= formasPagamento[i] %>
                                 </option>
                             <% } %>
                         </select>

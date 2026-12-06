@@ -1,22 +1,21 @@
-
 const Database = require("../database/database");
 
 const db = new Database();
 
 class PedidoModel {
     #COD_PED;
-    #COD_CLI;
+    #COD_PESSOA;
     #COD_PROMO;
     #STATUS_PED;
     #DATA_PED;
-    #COD_RECEB;
     #TOTAL_PED;
+    #FORMA_REC_PED;
 
     get COD_PED() { return this.#COD_PED; }
     set COD_PED(v) { this.#COD_PED = v; }
 
-    get COD_CLI() { return this.#COD_CLI; }
-    set COD_CLI(v) { this.#COD_CLI = v; }
+    get COD_PESSOA() { return this.#COD_PESSOA; }
+    set COD_PESSOA(v) { this.#COD_PESSOA = v; }
 
     get COD_PROMO() { return this.#COD_PROMO; }
     set COD_PROMO(v) { this.#COD_PROMO = v; }
@@ -27,30 +26,30 @@ class PedidoModel {
     get DATA_PED() { return this.#DATA_PED; }
     set DATA_PED(v) { this.#DATA_PED = v; }
 
-    get COD_RECEB() { return this.#COD_RECEB; }
-    set COD_RECEB(v) { this.#COD_RECEB = v; }
-
     get TOTAL_PED() { return this.#TOTAL_PED; }
     set TOTAL_PED(v) { this.#TOTAL_PED = v; }
 
-    constructor(idPed, idCli, idPromo, status, data, idPag, total) {
+    get FORMA_REC_PED() { return this.#FORMA_REC_PED; }
+    set FORMA_REC_PED(v) { this.#FORMA_REC_PED = v; }
+
+    constructor(idPed, idPessoa, idPromo, status, data, formaRec, total) {
         this.#COD_PED = idPed;
-        this.#COD_CLI = idCli;
+        this.#COD_PESSOA = idPessoa;
         this.#COD_PROMO = idPromo;
         this.#STATUS_PED = status;
         this.#DATA_PED = data;
-        this.#COD_RECEB = idPag;
+        this.#FORMA_REC_PED = formaRec;
         this.#TOTAL_PED = total;
     }
 
     async salvarPedido() {
-        let sql = "INSERT INTO PEDIDO (COD_CLI, COD_PROMO, STATUS_PED, COD_RECEB, DATA_PED, TOTAL_PED) VALUES (?, ?, ?, ?, CURDATE(), ?)";
+        let sql = "INSERT INTO PEDIDO (COD_PESSOA, COD_PROMO, STATUS_PED, FORMA_REC_PED, DATA_PED, TOTAL_PED) VALUES (?, ?, ?, ?, CURDATE(), ?)";
 
         let values = [
-            this.#COD_CLI,
+            this.#COD_PESSOA,
             this.#COD_PROMO,
             "Pendente",
-            this.#COD_RECEB,
+            this.#FORMA_REC_PED,
             this.#TOTAL_PED
         ];
 
@@ -74,11 +73,11 @@ class PedidoModel {
 
             let pedido = new PedidoModel(
                 row["COD_PED"],
-                row["COD_CLI"],
+                row["COD_PESSOA"],
                 row["COD_PROMO"],
                 row["STATUS_PED"],
                 row["DATA_PED"],
-                row["COD_RECEB"],
+                row["FORMA_REC_PED"],
                 row["TOTAL_PED"]
             );
 
@@ -100,13 +99,14 @@ class PedidoModel {
 
             let pedido = new PedidoModel(
                 row["COD_PED"],
-                row["COD_CLI"],
+                row["COD_PESSOA"],
                 row["COD_PROMO"],
                 row["STATUS_PED"],
                 row["DATA_PED"],
-                row["COD_RECEB"],
+                row["FORMA_REC_PED"],
                 row["TOTAL_PED"]
             );
+
             lista.push(pedido);
         }
 
@@ -115,19 +115,19 @@ class PedidoModel {
 
     async atualizarPedido() {
         let sql = `UPDATE PEDIDO SET
-            COD_CLI = ?,
+            COD_PESSOA = ?,
             COD_PROMO = ?,
             STATUS_PED = ?,
-            COD_RECEB = ?,
+            FORMA_REC_PED = ?,
             DATA_PED = ?,
             TOTAL_PED = ?
             WHERE COD_PED = ?`;
 
         let values = [
-            this.#COD_CLI,
+            this.#COD_PESSOA,
             this.#COD_PROMO,
             this.#STATUS_PED,
-            this.#COD_RECEB,
+            this.#FORMA_REC_PED,
             this.#DATA_PED,
             this.#TOTAL_PED,
             this.#COD_PED
@@ -147,31 +147,31 @@ class PedidoModel {
 
     async listarPedidosAdmin() {
         let sql = `
-            SELECT P.COD_PED, P.COD_CLI, P.DATA_PED, P.STATUS_PED, P.TOTAL_PED,
+            SELECT P.COD_PED, P.COD_PESSOA, P.DATA_PED,
+                P.STATUS_PED, P.TOTAL_PED,
                 PF.NOME_PF AS NOME_CLIENTE,
-                F.NOME_RECEB AS FORMA_RECEBIMENTO
+                P.FORMA_REC_PED
             FROM PEDIDO P
-            INNER JOIN PESSOA_FISICA PF ON PF.COD_PESSOA = P.COD_CLI
-            INNER JOIN FORMA_RECEBIMENTO F ON F.COD_RECEB = P.COD_RECEB
+            INNER JOIN PESSOA_FISICA PF ON PF.COD_PESSOA = P.COD_PESSOA
             ORDER BY P.DATA_PED DESC, P.COD_PED DESC
-
         `;
 
         let result = await db.ExecutaComando(sql);
-        return result
+        return result;
     }
 
     async obterPedidoAdmin(id) {
         let sql = `
-            SELECT P.COD_PED, P.COD_CLI, P.DATA_PED, P.STATUS_PED, P.TOTAL_PED,
+            SELECT P.COD_PED, P.COD_PESSOA, P.DATA_PED,
+                P.STATUS_PED, P.TOTAL_PED,
                 PF.NOME_PF AS NOME_CLIENTE,
                 PF.EMAIL_PESSOA, PF.TELEFONE_PESSOA,
-                F.NOME_RECEB AS FORMA_RECEBIMENTO
+                P.FORMA_REC_PED
             FROM PEDIDO P
-            INNER JOIN PESSOA_FISICA PF ON PF.COD_PESSOA = P.COD_CLI
-            INNER JOIN FORMA_RECEBIMENTO F ON F.COD_RECEB = P.COD_RECEB
+            INNER JOIN PESSOA_FISICA PF ON PF.COD_PESSOA = P.COD_PESSOA
             WHERE P.COD_PED = ?
         `;
+
         let value = [id];
 
         let rows = await db.ExecutaComando(sql, value);
@@ -200,7 +200,13 @@ class PedidoModel {
         let sqlStatus = "UPDATE PEDIDO SET STATUS_PED = ? WHERE COD_PED = ? AND STATUS_PED = ?";
         let valuesStatus = ["Cancelado", id, statusAtual];
 
-        let sqlLote = "UPDATE LOTE SET EST_LOTE = EST_LOTE + ? WHERE COD_LOTE = ? AND COD_PROD = ?";
+        let sqlLote = `
+            UPDATE LOTE L
+            INNER JOIN PRODUTO P ON P.COD_PROD = L.COD_PROD
+            SET L.EST_LOTE = L.EST_LOTE + ?,
+                P.QTD_PROD = P.QTD_PROD + ?
+            WHERE L.COD_LOTE = ? AND L.COD_PROD = ?
+        `;
 
         let sqlEntrega = "UPDATE ENTREGA SET STATUS_ENT = 'Cancelado' WHERE COD_PED = ?";
 
@@ -208,7 +214,7 @@ class PedidoModel {
         let resultL;
 
         for (let i = 0; i < itens.length; i++) {
-            let qtd = itens[i].QTD_PROD;
+            let qtd = Number(itens[i].QTD_PROD);
 
             if (!qtd || qtd <= 0) {
                 return false;
@@ -216,20 +222,28 @@ class PedidoModel {
         }
 
         let resultP = await db.ExecutaComandoNonQuery(sqlStatus, valuesStatus);
-        if (resultP) {
-            for (let i = 0;i < itens.length;i++) {
-                let qtd = itens[i].QTD_PROD;
 
-                let valuesLote = [qtd, item.COD_LOTE, item.COD_PROD];
+        if (resultP) {
+            for (let i = 0; i < itens.length; i++) {
+                let item = itens[i];
+                let qtd = Number(item.QTD_PROD);
+
+                let valuesLote = [
+                    qtd,
+                    qtd,
+                    item.COD_LOTE,
+                    item.COD_PROD
+                ];
 
                 resultL = await db.ExecutaComandoNonQuery(sqlLote, valuesLote);
 
                 if (resultL) {
                     ok++;
                 } else {
-                    return false; 
+                    return false;
                 }
             }
+
             if (ok < itens.length) {
                 return false;
             } else {
@@ -247,7 +261,7 @@ class PedidoModel {
         let value = [id];
 
         let result = await db.ExecutaComandoNonQuery(sql, value);
-        
+
         return result;
     }
 
@@ -258,7 +272,14 @@ class PedidoModel {
         let sqlEntrega = "UPDATE ENTREGA SET STATUS_ENT = 'Saiu para entrega' WHERE COD_ENT = ? AND COD_PED = ? AND STATUS_ENT = 'Pendente'";
         let valuesE = [idEntrega, id];
 
-        let sqlItemEnt = "INSERT INTO ITEM_ENTREGA (COD_PROD, COD_LOTE, COD_ENT) SELECT COD_PROD, COD_LOTE, ? FROM ITEM_PEDIDO WHERE COD_PED = ?";
+        let sqlItemEnt = `
+            INSERT INTO ITEM_ENTREGA
+                (COD_PROD, COD_LOTE, COD_ENT, QTD_ENT)
+            SELECT COD_PROD, COD_LOTE, ?, QTD_PROD
+            FROM ITEM_PEDIDO
+            WHERE COD_PED = ?
+        `;
+
         let valuesIE = [idEntrega, id];
 
         let resultP = await db.ExecutaComandoNonQuery(sql, value);
@@ -268,11 +289,13 @@ class PedidoModel {
         }
 
         let resultE = await db.ExecutaComandoNonQuery(sqlEntrega, valuesE);
+
         if (!resultE) {
             return false;
         }
 
         let resultIE = await db.ExecutaComandoNonQuery(sqlItemEnt, valuesIE);
+
         if (!resultIE) {
             return false;
         }

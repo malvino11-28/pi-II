@@ -37,9 +37,14 @@ class productController {
     let iN = await infoNutri.listarInfoNutri(id);
 
     let estoque = 0;
+
     for (let i = 0; i < l.length; i++) {
-      estoque = estoque + Number(l[i].EST_LOTE);
+        if (Number(l[i].EST_LOTE) > estoque) {
+            estoque = Number(l[i].EST_LOTE);
+        }
     }
+
+    estoque = Math.min(estoque, 999.99);
 
     const categoriaNome = c.NOME_CAT;
     const marcaNome = m.NOME_MAR;

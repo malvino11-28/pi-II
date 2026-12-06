@@ -133,7 +133,7 @@ class RelatorioModel {
                 DATE_FORMAT(P.DATA_PED, '%d/%m/%Y') AS DATA,
                 F.NOME_PF AS CLIENTE, P.STATUS_PED, P.TOTAL_PED
             FROM PEDIDO P
-            LEFT JOIN PESSOA_FISICA F ON F.COD_PESSOA = P.COD_CLI
+            LEFT JOIN PESSOA_FISICA F ON F.COD_PESSOA = P.COD_PESSOA
             WHERE P.STATUS_PED = 'Cancelado'
         `;
 
@@ -150,7 +150,7 @@ class RelatorioModel {
         }
 
         if (f.cliente) {
-            sql += " AND P.COD_CLI = ?";
+            sql += " AND P.COD_PESSOA = ?";
             valores.push(f.cliente);
         }
 
@@ -168,7 +168,7 @@ class RelatorioModel {
                 EN.CIDADE_END, EN.ESTADO_END
             FROM ENTREGA E
             INNER JOIN PEDIDO P ON P.COD_PED = E.COD_PED
-            LEFT JOIN PESSOA_FISICA F ON F.COD_PESSOA = P.COD_CLI
+            LEFT JOIN PESSOA_FISICA F ON F.COD_PESSOA = P.COD_PESSOA
             LEFT JOIN ENDERECO EN ON EN.COD_END = E.COD_END
             WHERE 1 = 1
         `;
@@ -191,7 +191,7 @@ class RelatorioModel {
         }
 
         if (f.cliente) {
-            sql += " AND P.COD_CLI = ?";
+            sql += " AND P.COD_PESSOA = ?";
             valores.push(f.cliente);
         }
 
@@ -218,11 +218,9 @@ class RelatorioModel {
             SELECT P.COD_PED, P.STATUS_PED, P.TOTAL_PED,
                 DATE_FORMAT(P.DATA_PED, '%d/%m/%Y') AS DATA,
                 F.NOME_PF AS CLIENTE,
-                R.NOME_RECEB AS RECEBIMENTO
+                P.FORMA_REC_PED
             FROM PEDIDO P
-            LEFT JOIN PESSOA_FISICA F ON F.COD_PESSOA = P.COD_CLI
-            LEFT JOIN FORMA_RECEBIMENTO R
-                ON R.COD_RECEB = P.COD_RECEB
+            LEFT JOIN PESSOA_FISICA F ON F.COD_PESSOA = P.COD_PESSOA
             WHERE 1 = 1
         `;
 
@@ -244,12 +242,12 @@ class RelatorioModel {
         }
 
         if (f.cliente) {
-            sql += " AND P.COD_CLI = ?";
+            sql += " AND P.COD_PESSOA = ?";
             valores.push(f.cliente);
         }
 
         if (f.recebimento) {
-            sql += " AND P.COD_RECEB = ?";
+            sql += " AND P.FORMA_REC_PED = ?";
             valores.push(f.recebimento);
         }
 
@@ -262,7 +260,7 @@ class RelatorioModel {
         let sql = `
             SELECT P.COD_PROD, P.NOME_PROD, P.UNI_MEDIDA_PROD,
                 P.VALOR_UNI_PROD, M.NOME_MAR, C.NOME_CAT,
-                COALESCE(E.ESTOQUE_TOTAL, 0) AS ESTOQUE_TOTAL,
+                P.QTD_PROD AS ESTOQUE_TOTAL,
                 COALESCE(E.ESTOQUE_DISPONIVEL, 0)
                     AS ESTOQUE_DISPONIVEL,
                 DATE_FORMAT(E.MENOR_VALIDADE, '%d/%m/%Y')
@@ -274,7 +272,6 @@ class RelatorioModel {
 
             LEFT JOIN (
                 SELECT COD_PROD,
-                    SUM(EST_LOTE) AS ESTOQUE_TOTAL,
                     SUM(
                         CASE
                             WHEN DATA_VENC_LOTE >= CURDATE()
@@ -411,7 +408,8 @@ class RelatorioModel {
     async listarDesempenhoComercial(f = {}) {
         let sql = `
             SELECT DATE_FORMAT(P.DATA_PED, '%Y-%m') AS MES,
-                COUNT(*) AS QTD_PEDIDOS, SUM(P.TOTAL_PED) AS TOTAL_PEDIDOS,
+                COUNT(*) AS QTD_PEDIDOS,
+                SUM(P.TOTAL_PED) AS TOTAL_PEDIDOS,
                 ROUND(AVG(P.TOTAL_PED), 2) AS TICKET_MEDIO
             FROM PEDIDO P
             WHERE P.STATUS_PED <> 'Cancelado'
@@ -538,18 +536,14 @@ class RelatorioModel {
             SELECT COD_PESSOA, NOME_PF
             FROM PESSOA_FISICA
             WHERE COD_PESSOA IN (
-                SELECT COD_CLI FROM PEDIDO
+                SELECT COD_PESSOA FROM PEDIDO
             )
             ORDER BY NOME_PF
         `);
     }
 
     async listarFormasRecebimento() {
-        return await db.ExecutaComando(`
-            SELECT COD_RECEB, NOME_RECEB
-            FROM FORMA_RECEBIMENTO
-            ORDER BY NOME_RECEB
-        `);
+        return ["PIX", "Cartão", "Dinheiro"];
     }
 
     async listarFornecedores() {

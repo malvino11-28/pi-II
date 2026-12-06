@@ -433,14 +433,14 @@ document.addEventListener("DOMContentLoaded", () => {
         } else {
 
             // enviando para o back
-            fetch(`/pedido/salvar/${usuarioId}`, {
+            fetch(`/pedido/salvar/`, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"
                 },
                 body: JSON.stringify({
                     itens: itens,
-                    codPag: FormaRecebimento.value
+                    formaRec: FormaRecebimento.value
                 })
             }).then(res => {
                 return res.json();
@@ -454,7 +454,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     window.location.href = "/";
                 } else {
                     alert(resBody.msg || "Erro ao realizar pedido.");
-                    if (!resBody.socio) {
+                    if (resBody.socio === false) {
                         window.location.href = "/cliente/assinatura";
                     }
                 }

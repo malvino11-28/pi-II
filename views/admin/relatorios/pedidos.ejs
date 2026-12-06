@@ -53,9 +53,9 @@
             <option value="">Todas</option>
 
             <% for (let i = 0; i < recebimentos.length; i++) { %>
-                <option value="<%= recebimentos[i].COD_RECEB %>"
-                    <%= filtros.recebimento == recebimentos[i].COD_RECEB ? 'selected' : '' %>>
-                    <%= recebimentos[i].NOME_RECEB %>
+                <option value="<%= recebimentos[i] %>"
+                    <%= filtros.recebimento == recebimentos[i] ? 'selected' : '' %>>
+                    <%= recebimentos[i] %>
                 </option>
             <% } %>
         </select>
@@ -94,7 +94,7 @@
                     <td><%= lista[i].DATA %></td>
                     <td><%= lista[i].CLIENTE %></td>
                     <td><%= lista[i].STATUS_PED %></td>
-                    <td><%= lista[i].RECEBIMENTO %></td>
+                    <td><%= lista[i].FORMA_REC_PED %></td>
                     <td>R$ <%= formatarValor(lista[i].TOTAL_PED) %></td>
                 </tr>
             <% } %>

@@ -407,15 +407,14 @@ class RelatorioModel {
 
     async listarDesempenhoComercial(f = {}) {
         let sql = `
-            SELECT
-                P.COD_PROD,
-                P.NOME_PROD,
-                P.QTD_PROD,
-                COALESCE(SUM(L.EST_LOTE), 0) AS SOMA_LOTES
-            FROM PRODUTO P
-            LEFT JOIN LOTE L ON L.COD_PROD = P.COD_PROD
-            GROUP BY P.COD_PROD, P.NOME_PROD, P.QTD_PROD
-            HAVING P.QTD_PROD <> COALESCE(SUM(L.EST_LOTE), 0);
+            SELECT DATE_FORMAT(P.DATA_PED, '%Y-%m') AS MES,
+                COUNT(*) AS QTD_PEDIDOS,
+                SUM(P.TOTAL_PED) AS TOTAL_PEDIDOS,
+                ROUND(AVG(P.TOTAL_PED), 2) AS TICKET_MEDIO
+            FROM PEDIDO P
+            WHERE P.STATUS_PED <> 'Cancelado'
+            GROUP BY MES
+            HAVING 1 = 1
         `;
         const valores = [];
         if (f.ticketMin != null && f.ticketMin !== "") {

@@ -825,24 +825,43 @@ class adminController {
     }
 
     async rotaRegistrarDescarte(req, res) {
-        let id = req.params.id;
-        let qtd = req.body.qtd;
+        let id = Number(req.params.id);
+        let qtd = Number(req.body.qtd);
         let motivo = req.body.motivo;
+        let tudo = req.body.tudo === true;
         let idFuncionario = req.cookies.UserLogado;
 
-        if (!id || id <= 0 || !idFuncionario || idFuncionario <= 0) {
-            console.log(id);
-            console.log(idFuncionario);
+        if (
+            !Number.isInteger(id) ||
+            id <= 0 ||
+            !idFuncionario ||
+            idFuncionario <= 0
+        ) {
             return res.send({
                 ok: false,
-                msg:"Lote ou funcionário inválido."
+                msg: "Lote ou funcionário inválido."
             });
         }
 
-        if (!qtd || qtd <= 0) {
+        if (
+            !Number.isFinite(qtd) ||
+            qtd <= 0 ||
+            Number(qtd.toFixed(2)) !== qtd
+        ) {
             return res.send({
                 ok: false,
-                msg:"Informe uma quantidade maior do que zero."
+                msg: "Informe uma quantidade válida."
+            });
+        }
+
+        if (
+            typeof motivo !== "string" ||
+            motivo.trim() === "" ||
+            motivo.trim().length > 255
+        ) {
+            return res.send({
+                ok: false,
+                msg: "Informe um motivo válido para o descarte."
             });
         }
 
@@ -858,7 +877,14 @@ class adminController {
             });
         }
 
-        if (qtd > lote.EST_LOTE) {
+        if (tudo && qtd !== Number(lote.EST_LOTE)) {
+            return res.send({
+                ok: false,
+                msg: "O estoque do lote mudou. Atualize a página."
+            });
+        }
+
+        if (qtd > Number(lote.EST_LOTE)) {
             return res.send({
                 ok: false,
                 msg: "A quantidade informada é maior que o estoque do lote."
@@ -875,7 +901,10 @@ class adminController {
             });
         }
 
-        if (produto.UNI_MEDIDA_PROD == "UN" && !isInteger(qtd)) {
+        if (
+            produto.UNI_MEDIDA_PROD === "UN" &&
+            !Number.isInteger(qtd)
+        ) {
             return res.send({
                 ok: false,
                 msg: "Informe uma quantidade inteira para produtos em unidade."
@@ -911,7 +940,13 @@ class adminController {
             });
         }
 
-        let estoqueAtualizado = await loteModel.baixarEstoque(id, qtd);
+        let estoqueAtualizado = await loteModel.baixarEstoque(
+            id,
+            qtd,
+            null,
+            null,
+            tudo
+        );
 
         if (!estoqueAtualizado) {
             await item.excluirItemDesc(descarte.COD_DESC);
@@ -919,13 +954,15 @@ class adminController {
 
             return res.send({
                 ok: false,
-                msg: "Erro ao atualizar estoque: O saldo do lote pode ter mudado."
+                msg: "Erro ao atualizar estoque: o saldo do lote pode ter mudado."
             });
         }
 
         return res.send({
             ok: true,
-            msg: "Descarte registrado e estoque atualizado!"
+            msg: tudo
+                ? "Descarte total do lote realizado com sucesso!"
+                : "Descarte registrado e estoque atualizado!"
         });
     }
 

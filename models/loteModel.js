@@ -77,7 +77,7 @@ class LoteModel {
         return result;
     }
 
-    async baixarEstoque(idLote, quantidade, codPromo = null, valorPromo = null) {
+    async baixarEstoque(idLote, quantidade, codPromo = null, valorPromo = null, tudo = false) {
         let sql;
         let values;
 
@@ -126,7 +126,6 @@ class LoteModel {
                     AND P.QTD_PROD >= ?
                     AND ? > 0
             `;
-
             values = [
                 quantidade,
                 quantidade,
@@ -135,6 +134,10 @@ class LoteModel {
                 quantidade,
                 quantidade
             ];
+            if (tudo) {
+                sql += " AND L.EST_LOTE = ?";
+                values.push(quantidade);
+            }
         }
 
         let result = await db.ExecutaComandoNonQuery(sql, values);
@@ -143,7 +146,12 @@ class LoteModel {
     }
 
     async obterLoteId(id) {
-        let sql = "SELECT * FROM LOTE WHERE COD_LOTE = ?";
+        let sql = `
+            SELECT *,
+                DATA_VENC_LOTE < CURDATE() AS VENCIDO
+            FROM LOTE
+            WHERE COD_LOTE = ?
+        `;
         let values = [id];
 
         let linhas = await db.ExecutaComando(sql, values);
@@ -159,7 +167,7 @@ class LoteModel {
                 linha["DATA_VENC_LOTE"],
                 linha["EST_LOTE"]
             );
-
+            lote.VENCIDO = linha["VENCIDO"];
             return lote;
         }
 

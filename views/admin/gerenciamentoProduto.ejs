@@ -355,8 +355,17 @@
                       <td><%= categorias[j].NOME_CAT %></td>
                     <% } %>
                   <% }%>
-                  <td><%= produtos[i].DESC_PROD%></td>
-                  <td><%= produtos[i].DESC_RED_PROD%></td>
+                  <td>
+                      <div class="descricao-tabela">
+                          <%= produtos[i].DESC_PROD %>
+                      </div>
+                  </td>
+
+                  <td>
+                      <div class="descricao-tabela">
+                          <%= produtos[i].DESC_RED_PROD %>
+                      </div>
+                  </td>
                   <td><%= produtos[i].UNI_MEDIDA_PROD %></td>
                   <td><%= produtos[i].VALOR_UNI_PROD %></td>
                   <td>

@@ -401,14 +401,24 @@ class adminController {
     }
 
     async rotaExcluirProduto(req, res) {
-        let id = req.body.id;
-        if (id && id > 0) {
+        let id = Number(req.body.id);
+
+        if (Number.isInteger(id) && id > 0) {
             let produto = new ProdutoModel();
             let result = await produto.excluirProduto(id);
-            res.send({ ok: result });
-        } else {
-            res.send({ ok: false });
+
+            return res.send({
+                ok: result,
+                msg: result
+                    ? "Produto excluído com sucesso!"
+                    : "Não foi possível excluir o produto. Ele possui relacionamentos ou não existe."
+            });
         }
+
+        return res.send({
+            ok: false,
+            msg: "Produto inválido."
+        });
     }
 
     async rotaAtualizarProduto(req, res) {

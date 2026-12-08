@@ -29,17 +29,25 @@ document.addEventListener("DOMContentLoaded", () => {
     inputArquivo.addEventListener("change", carregarPrevia);
 
     function carregarPrevia() {
-        console.log(this.files);
         if (this.files.length > 0) {
             const arquivo = this.files[0];
+
             if (!arquivo.type.startsWith("image/")) {
                 alert("Selecione um arquivo de imagem válido.");
                 this.value = "";
                 return;
             }
+
             let img = document.getElementById("previaImagem");
-            img.removeAttribute("src");
-            document.getElementById("divPrevia").style.display = "block";
+
+            let leitor = new FileReader();
+
+            leitor.onload = function (e) {
+                img.src = e.target.result;
+                document.getElementById("divPrevia").style.display = "block";
+            };
+
+            leitor.readAsDataURL(arquivo);
         }
     }
 
@@ -181,29 +189,43 @@ document.addEventListener("DOMContentLoaded", () => {
 
     valor.addEventListener("blur", validarValorProduto);
 
-    function validarImagemProduto() {
+    function validarImagemProduto(obrigatoria = true) {
         const arquivo = imagem.files[0];
+
         if (arquivo) {
             const tamanhoBytes = arquivo.size;
-            const limiteBytes = 16 * 1024 * 1024; // 16 mb
-            if (tamanhoBytes > limiteBytes) {
-                alert("Limite de tamanho de imagem de 16MB excedido.");
+            const limiteBytes = 16 * 1024 * 1024 - 1;
+
+            if (!arquivo.type.startsWith("image/")) {
                 imagem.classList.remove("is-valid");
                 imagem.classList.add("is-invalid");
                 return false;
-            } else {
-                imagem.classList.remove("is-invalid");
-                imagem.classList.add("is-valid");
-                return true;
             }
-        } else {
-            imagem.classList.remove("is-valid");
-            imagem.classList.add("is-invalid");
-            return false;
-        } 
+
+            if (tamanhoBytes > limiteBytes) {
+                alert("Limite de tamanho de imagem excedido.");
+                imagem.classList.remove("is-valid");
+                imagem.classList.add("is-invalid");
+                return false;
+            }
+
+            imagem.classList.remove("is-invalid");
+            imagem.classList.add("is-valid");
+            return true;
+        }
+
+        if (!obrigatoria) {
+            imagem.classList.remove("is-invalid");
+            imagem.classList.add("is-valid");
+            return true;
+        }
+
+        imagem.classList.remove("is-valid");
+        imagem.classList.add("is-invalid");
+        return false;
     }
 
-    imagem.addEventListener("blur", validarImagemProduto);
+    imagem.addEventListener("blur", () => { validarImagemProduto(!btnAlterar); });
 
 
 async function cadastrarProduto() {
@@ -306,7 +328,7 @@ async function cadastrarProduto() {
                     alert("Produto excluído com sucesso!");
                     window.location.reload();
                 } else {
-                    alert("Erro ao excluir produto.");
+                    alert(resBody.msg);
                     return;
                 }
             })

@@ -964,3 +964,9 @@ body {
         text-align: center;
     }
 }
+
+.descricao-tabela {
+    width: 35ch;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}

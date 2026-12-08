@@ -83,25 +83,19 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function definirEntrega() {
         let id = this.dataset.id;
-        let idEndereco = document.querySelector("#enderecoEntrega").value;
-        let data = document.querySelector("#dataEntrega").value;
+        let campoData = document.querySelector("#dataEntrega");
+        let data = campoData.value;
 
-        if (!idEndereco || !data) {
-            alert("Selecione o endereço e a data da entrega.");
-            return;
-        }
-
-        if (!document.querySelector("#dataEntrega").checkValidity()) {
+        if (!data || !campoData.checkValidity()) {
             alert("Informe uma data de entrega válida.");
             return;
         }
 
-        if (!confirm("Deseja cadastrar a entrega neste endereço?")) {
+        if (!confirm("Deseja salvar a data desta entrega?")) {
             return;
         }
 
         let obj = {
-            idEndereco: idEndereco,
             data: data
         };
 

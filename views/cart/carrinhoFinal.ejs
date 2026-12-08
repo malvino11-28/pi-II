@@ -152,6 +152,47 @@
                     </div>
 
                     <div class="mb-3">
+                        <label for="modalidadeAtendimento" class="form-label">
+                            Modalidade de atendimento
+                        </label>
+
+                        <select id="modalidadeAtendimento" class="form-select">
+                            <option value="">Selecione uma modalidade</option>
+                            <option value="Retirada">Retirada na loja</option>
+                            <option value="Entrega">Entrega em domicílio</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3" id="blocoEnderecoEntrega" style="display: none;">
+                        <label for="enderecoEntrega" class="form-label">
+                            Endereço de entrega
+                        </label>
+
+                        <select id="enderecoEntrega" class="form-select">
+                            <option value="">Selecione um endereço</option>
+
+                            <% for (let i = 0; i < enderecos.length; i++) { %>
+                                <option value="<%= enderecos[i].COD_END %>">
+                                    <%= enderecos[i].RUA_END %>,
+                                    <%= enderecos[i].NUM_END %> —
+                                    <%= enderecos[i].BAIRRO_END %>,
+                                    <%= enderecos[i].CIDADE_END %>/<%= enderecos[i].ESTADO_END %>
+                                </option>
+                            <% } %>
+                        </select>
+
+                        <% if (enderecos.length === 0) { %>
+                            <small class="text-danger">
+                                Cadastre um endereço na sua conta antes de solicitar uma entrega.
+                            </small>
+                        <% } else { %>
+                            <small class="text-muted">
+                                A data de entrega será definida após o pedido ser preparado.
+                            </small>
+                        <% } %>
+                    </div>
+
+                    <div class="mb-3">
                         <label for="FormaRecebimento" class="form-label">
                             Forma de pagamento
                         </label>

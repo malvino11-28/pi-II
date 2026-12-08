@@ -162,7 +162,11 @@ class RelatorioModel {
     async listarEntregas(f) {
         let sql = `
             SELECT E.COD_ENT, E.COD_PED, E.STATUS_ENT,
-                DATE_FORMAT(E.DATA_ENT, '%d/%m/%Y') AS DATA,
+                CASE
+                    WHEN E.DATA_ENT = '9999-12-31'
+                        THEN 'Não agendada'
+                    ELSE DATE_FORMAT(E.DATA_ENT, '%d/%m/%Y')
+                END AS DATA,
                 F.NOME_PF AS CLIENTE,
                 EN.RUA_END, EN.NUM_END, EN.BAIRRO_END,
                 EN.CIDADE_END, EN.ESTADO_END
@@ -174,6 +178,10 @@ class RelatorioModel {
         `;
 
         let valores = [];
+
+        if (f.inicio || f.fim) {
+            sql += " AND E.DATA_ENT <> '9999-12-31'";
+        }
 
         if (f.inicio) {
             sql += " AND E.DATA_ENT >= ?";

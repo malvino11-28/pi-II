@@ -72,7 +72,7 @@ class EntregaModel {
 
     async obterEntregaPedido(id) {
         let sql = `SELECT E.*, 
-            EN.RUA_END, EN.NUM_END, EN.BAIRRO_END, EN.CIDADE_END, EN.ESTADO_END
+            DATE_FORMAT(E.DATA_ENT, '%Y-%m-%d') AS DATA_AGENDADA, EN.RUA_END, EN.NUM_END, EN.BAIRRO_END, EN.CIDADE_END, EN.ESTADO_END
             FROM ENTREGA E LEFT JOIN ENDERECO EN ON EN.COD_END = E.COD_END
             WHERE E.COD_PED = ?    
         `;
@@ -83,23 +83,42 @@ class EntregaModel {
     }
 
     async definirEntregaPedido(idPedido, idEndereco, data) {
-        let sql = `
-            INSERT INTO ENTREGA (COD_PED, COD_END, DATA_ENT, STATUS_ENT)
-            SELECT P.COD_PED, EN.COD_END, ?, 'Pendente'
-            FROM PEDIDO P
-            INNER JOIN ENDERECO EN ON EN.COD_PESSOA = P.COD_PESSOA
-            WHERE P.COD_PED = ?
-                AND P.STATUS_PED = 'Pendente'
-                AND EN.COD_END = ?
-                AND ? >= CURDATE()
-                AND NOT EXISTS (
-                    SELECT 1
-                    FROM ENTREGA E
-                    WHERE E.COD_PED = P.COD_PED
-                )
-        `;
+        let sql;
+        let valores;
 
-        let valores = [data, idPedido, idEndereco, data];
+        if (data === "9999-12-31") {
+            sql = `
+                INSERT INTO ENTREGA
+                    (COD_PED, COD_END, DATA_ENT, STATUS_ENT)
+                SELECT P.COD_PED, EN.COD_END, ?, 'Pendente'
+                FROM PEDIDO P
+                INNER JOIN ENDERECO EN
+                    ON EN.COD_PESSOA = P.COD_PESSOA
+                WHERE P.COD_PED = ?
+                    AND P.STATUS_PED = 'Pendente'
+                    AND EN.COD_END = ?
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM ENTREGA E
+                        WHERE E.COD_PED = P.COD_PED
+                    )
+            `;
+
+            valores = [data, idPedido, idEndereco];
+        } else {
+            sql = `
+                UPDATE ENTREGA E
+                INNER JOIN PEDIDO P ON P.COD_PED = E.COD_PED
+                SET E.DATA_ENT = ?
+                WHERE E.COD_PED = ?
+                    AND E.COD_END = ?
+                    AND P.STATUS_PED = 'Pendente'
+                    AND E.STATUS_ENT = 'Pendente'
+                    AND ? >= CURDATE()
+            `;
+
+            valores = [data, idPedido, idEndereco, data];
+        }
 
         return await db.ExecutaComandoNonQuery(sql, valores);
     }

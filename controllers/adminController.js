@@ -699,15 +699,12 @@ class adminController {
             let itens = await itemPedidoModel.listarItensAdmin(id);
 
             let entregaModel = new EntregaModel();
-            let enderecoModel = new EnderecoModel();
             let entrega = await entregaModel.obterEntregaPedido(id);
-            let enderecos = await enderecoModel.listarEnderecosCliente(pedido.COD_PESSOA);
 
             return res.render("admin/controlePedido", {
                 pedido,
                 itens,
-                entrega,
-                enderecos
+                entrega
             });
         }
     }
@@ -740,6 +737,16 @@ class adminController {
                 permitido = true;
             }
         } else if (pedido.STATUS_PED === "Preparado") {
+            let entregaModel = new EntregaModel();
+            let entrega = await entregaModel.obterEntregaPedido(id);
+
+            if (entrega && entrega.DATA_AGENDADA === "9999-12-31") {
+                return res.send({
+                    ok: false,
+                    msg: "Defina a data da entrega antes de concluir a preparação."
+                });
+            }
+
             if (
                 novoStatus === "Retirado" ||
                 novoStatus === "Saiu para entrega" ||
@@ -812,10 +819,10 @@ class adminController {
                     });
                 }
             } else if (novoStatus == "Saiu para entrega") {
-                if (!entrega) {
+                if (!entrega || entrega.DATA_AGENDADA === "9999-12-31") {
                     return res.send({
                         ok: false,
-                        msg:"Cadastre a entrega antes de preparar o pedido"
+                        msg: "A entrega precisa estar agendada."
                     });
                 }
 
@@ -837,42 +844,47 @@ class adminController {
     }
 
     async rotaDefinirEntregaPedido(req, res) {
-        let id = req.params.id;
-        let idEndereco = req.body.idEndereco;
+        let id = Number(req.params.id);
         let data = req.body.data;
-
-        if (!id || id <= 0 || !idEndereco || idEndereco <= 0 || !data) {
-            return res.send({
-                ok: false,
-                msg: "Informe um endereço e uma data válidos."
-            });
-        }
 
         let hoje = new Date().toLocaleDateString("pt-BR", {
             timeZone: "America/Sao_Paulo"
         }).split("/").reverse().join("-");
 
-        if (!dataValidaCompra(data) || data < hoje) {
+        if (
+            !Number.isInteger(id) ||
+            id <= 0 ||
+            !dataValidaCompra(data) ||
+            data < hoje ||
+            data === "9999-12-31"
+        ) {
             return res.send({
                 ok: false,
-                msg: "A data da entrega não pode ser anterior à data atual."
+                msg: "Informe uma data de entrega válida."
             });
         }
 
         let entregaModel = new EntregaModel();
+        let entrega = await entregaModel.obterEntregaPedido(id);
 
-        let result = await entregaModel.definirEntregaPedido(id, idEndereco, data);
-
-        if (result) {
+        if (!entrega) {
             return res.send({
-                ok: true,
-                msg: "Entrega cadastrada!"
+                ok: false,
+                msg: "Este pedido está destinado à retirada na loja."
             });
         }
 
+        let result = await entregaModel.definirEntregaPedido(
+            id,
+            entrega.COD_END,
+            data
+        );
+
         return res.send({
-            ok: false,
-            msg: "Não foi possível cadastrar a entrega."
+            ok: result,
+            msg: result
+                ? "Data da entrega definida com sucesso!"
+                : "Não foi possível definir a data da entrega."
         });
     }
 

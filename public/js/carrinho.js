@@ -41,6 +41,22 @@ document.addEventListener("DOMContentLoaded", () => {
         btnFinalizar.addEventListener("click", finalizarCompra);
     }
 
+    const modalidadeAtendimento = document.querySelector("#modalidadeAtendimento");
+
+    if (modalidadeAtendimento) {
+        modalidadeAtendimento.addEventListener("change", () => {
+            let bloco = document.querySelector("#blocoEnderecoEntrega");
+            let endereco = document.querySelector("#enderecoEntrega");
+
+            if (modalidadeAtendimento.value === "Entrega") {
+                bloco.style.display = "block";
+            } else {
+                bloco.style.display = "none";
+                endereco.value = "";
+            }
+        });
+    }
+
     async function adicionarItem() {
         const produtoId = this.dataset.produto;
         const estoque = Number(this.dataset.estoque);
@@ -471,6 +487,19 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
+        let modalidade = document.querySelector("#modalidadeAtendimento").value;
+        let idEndereco = document.querySelector("#enderecoEntrega").value;
+
+        if (modalidade !== "Retirada" && modalidade !== "Entrega") {
+            alert("Selecione uma modalidade de atendimento.");
+            return;
+        }
+
+        if (modalidade === "Entrega" && !idEndereco) {
+            alert("Selecione um endereço para a entrega.");
+            return;
+        }
+
         // preparando os produtos para envio
         let itens = [];
 
@@ -495,7 +524,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 },
                 body: JSON.stringify({
                     itens: itens,
-                    formaRec: FormaRecebimento.value
+                    formaRec: FormaRecebimento.value,
+                    modalidade: modalidade,
+                    idEndereco: modalidade === "Entrega" ? idEndereco : null
                 })
             }).then(res => {
                 return res.json();
@@ -527,7 +558,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         let consulta = ++consultaProduto;
-        
+
         let campoQtd = document.querySelector("#qty");
         let quantidade = Number(campoQtd.value);
 

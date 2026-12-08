@@ -970,3 +970,27 @@ body {
     white-space: normal;
     overflow-wrap: anywhere;
 }
+
+.status-pedido {
+    font-weight: 600;
+}
+
+.status-pendente {
+    color: #d97706;
+}
+
+.status-preparado {
+    color: #0891b2;
+}
+
+.status-saiu-para-entrega {
+    color: #2563eb;
+}
+
+.status-retirado {
+    color: #16a34a;
+}
+
+.status-cancelado {
+    color: #dc2626;
+}

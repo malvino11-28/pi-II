@@ -68,7 +68,10 @@
 
             <p>
                 <strong>Status:</strong>
-                <%= pedido.STATUS_PED %>
+
+                <span class="status-pedido status-<%= pedido.STATUS_PED.toLowerCase().replaceAll(' ', '-') %>">
+                    <%= pedido.STATUS_PED %>
+                </span>
             </p>
 
             <p>
@@ -96,7 +99,14 @@
 
                 <p>
                     <strong>Data da entrega:</strong>
-                    <%= formatarData(entrega.DATA_ENT) %>
+
+                    <% if (entrega.DATA_AGENDADA === "9999-12-31") { %>
+                        <span class="text-warning fw-bold">
+                            Aguardando agendamento
+                        </span>
+                    <% } else { %>
+                        <%= formatarData(entrega.DATA_AGENDADA) %>
+                    <% } %>
                 </p>
 
                 <p>
@@ -111,47 +121,29 @@
             <% } %>
         </div>
 
-        <% if (pedido.STATUS_PED === "Pendente" && !entrega) { %>
+        <% if (pedido.STATUS_PED === "Pendente" && entrega) { %>
             <div class="form-card">
                 <div class="card-header-custom">
-                    <h3>Definir entrega em domicílio</h3>
+                    <h3>Agendamento da entrega</h3>
                 </div>
 
                 <p>
-                    Para entrega em domicílio, cadastre os dados
-                    antes de concluir a preparação.
+                    Defina a data para entregar o pedido no endereço
+                    selecionado pelo cliente.
                 </p>
 
-                <label for="enderecoEntrega">
-                    Endereço do cliente
+                <label for="dataEntrega">
+                    Data da entrega
                 </label>
-
-                <select id="enderecoEntrega" class="form-select mb-3">
-                    <option value="">Selecione</option>
-
-                    <% for (let i = 0; i < enderecos.length; i++) { %>
-                        <option value="<%= enderecos[i].COD_END %>">
-                            <%= enderecos[i].RUA_END %>,
-                            <%= enderecos[i].NUM_END %> —
-                            <%= enderecos[i].BAIRRO_END %>,
-                            <%= enderecos[i].CIDADE_END %>/<%= enderecos[i].ESTADO_END %>
-                        </option>
-                    <% } %>
-                </select>
-
-                <% if (enderecos.length === 0) { %>
-                    <p>
-                        Cadastre um endereço para este cliente
-                        antes de definir a entrega.
-                    </p>
-                <% } %>
-
-                <label for="dataEntrega">Data da entrega</label>
 
                 <input
                     type="date"
                     id="dataEntrega"
                     class="form-control mb-3"
+                    min="<%= new Date().toLocaleDateString('pt-BR', {timeZone: 'America/Sao_Paulo'}).split('/').reverse().join('-') %>"
+                    max="9999-12-30"
+                    value="<%= entrega.DATA_AGENDADA === '9999-12-31' ? '' : entrega.DATA_AGENDADA %>"
+                    required
                 >
 
                 <button
@@ -159,7 +151,7 @@
                     id="btnDefinirEntrega"
                     data-id="<%= pedido.COD_PED %>"
                     class="btn btn-primary">
-                    Cadastrar entrega
+                    Salvar data da entrega
                 </button>
             </div>
         <% } %>
@@ -245,11 +237,19 @@
                     indicada do respectivo lote.
                 </p>
 
+                <% if (entrega && entrega.DATA_AGENDADA === "9999-12-31") { %>
+                    <p class="text-warning">
+                        Defina a data da entrega antes de concluir a preparação.
+                    </p>
+                <% } %>
+
                 <button
                     type="button"
                     class="btn btn-success btn-status"
                     data-id="<%= pedido.COD_PED %>"
-                    data-status="Preparado">
+                    data-status="Preparado"
+                    <%= entrega && entrega.DATA_AGENDADA === "9999-12-31" ? "disabled" : "" %>
+                    >
                     Concluir preparação
                 </button>
 

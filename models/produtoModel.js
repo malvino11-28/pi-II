@@ -173,13 +173,41 @@ class ProdutoModel {
   }
   
   async excluirProduto(id) {
-    let sql = "DELETE FROM PRODUTO WHERE COD_PROD = ?";
-    let value = [id];
-    let db = new Database();
+      let sql = `
+          DELETE FROM PRODUTO
+          WHERE COD_PROD = ?
+              AND NOT EXISTS (
+                  SELECT 1 FROM LOTE
+                  WHERE LOTE.COD_PROD = PRODUTO.COD_PROD
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM ITEM_PEDIDO
+                  WHERE ITEM_PEDIDO.COD_PROD = PRODUTO.COD_PROD
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM ITEM_COMPRA
+                  WHERE ITEM_COMPRA.COD_PROD = PRODUTO.COD_PROD
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM ITEM_PROMO
+                  WHERE ITEM_PROMO.COD_PROD = PRODUTO.COD_PROD
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM ITEM_ENTREGA
+                  WHERE ITEM_ENTREGA.COD_PROD = PRODUTO.COD_PROD
+              )
+              AND NOT EXISTS (
+                  SELECT 1 FROM ITEM_DESC
+                  WHERE ITEM_DESC.COD_PROD = PRODUTO.COD_PROD
+              )
+      `;
 
-    let result = await db.ExecutaComandoNonQuery(sql, value);
+      let value = [id];
+      let db = new Database();
 
-    return result;
+      let result = await db.ExecutaComandoNonQuery(sql, value);
+
+      return result;
   }
 
   async obterProdutoId(id) {

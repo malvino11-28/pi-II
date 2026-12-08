@@ -71,7 +71,10 @@
 
                     <p>
                         <strong>Status:</strong>
-                        <%= pedido.STATUS_PED %>
+
+                        <span class="status-pedido status-<%= pedido.STATUS_PED.toLowerCase().replaceAll(' ', '-') %>">
+                            <%= pedido.STATUS_PED %>
+                        </span>
                     </p>
 
                     <p>

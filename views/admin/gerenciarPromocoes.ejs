@@ -109,7 +109,7 @@
 
                         <button type="button" id="btnMarcarCategoria"
                                 class="btn btn-outline-secondary">
-                            Marcar categoria
+                            Marcar todos os produtos desta categoria
                         </button>
                     </div>
 
@@ -130,7 +130,7 @@
 
                         <button type="button" id="btnMarcarMarca"
                                 class="btn btn-outline-secondary">
-                            Marcar marca
+                            Marcar todos os produtos desta marca
                         </button>
                     </div>
                 </div>
@@ -177,7 +177,20 @@
                                     </td>
 
                                     <td><%= lotes[i].NUM_LOTE %></td>
-                                    <td><%= lotes[i].DATA_VENC_LOTE %></td>
+
+                                    <td>
+                                        <% if (lotes[i].DATA_VENC_LOTE === '9999-09-09') { %>
+                                            Indeterminada
+                                        <% } else { %>
+                                            <span class="<%= lotes[i].DIAS_VENCIMENTO <= 10
+                                                ? 'text-danger fw-bold'
+                                                : lotes[i].DIAS_VENCIMENTO <= 30
+                                                    ? 'text-warning fw-bold'
+                                                    : '' %>">
+                                                <%= formatarData(lotes[i].DATA_VENC_LOTE) %>
+                                            </span>
+                                        <% } %>
+                                    </td>
 
                                     <td>
                                         R$ <%= Number(lotes[i].VALOR_UNI_PROD)

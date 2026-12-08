@@ -58,7 +58,11 @@
 
             <p>
                 <strong>Vencimento:</strong>
-                <%= formatarData(lote.DATA_VENC_LOTE) %>
+                <%= lote.DATA_VENC_LOTE === '9999-09-09' ? 'Indeterminada' : formatarData(lote.DATA_VENC_LOTE) %>
+
+                <% if (lote.VENCIDO == 1) { %>
+                    <span class="badge bg-danger">Vencido</span>
+                <% } %>
             </p>
 
             <p>
@@ -82,9 +86,9 @@
                     type="number"
                     id="quantidadeDescarte"
                     class="form-control mb-3"
-                    min="0.01"
+                    min="<%= produto.UNI_MEDIDA_PROD === 'UN' ? 1 : 0.01 %>"
                     max="<%= Number(lote.EST_LOTE) %>"
-                    step="0.01"
+                    step="<%= produto.UNI_MEDIDA_PROD === 'UN' ? 1 : 0.01 %>"
                 >
 
                 <label for="motivoDescarte" class="form-label">
@@ -104,9 +108,19 @@
                     data-id="<%= lote.COD_LOTE %>">
                     Confirmar descarte
                 </button>
+
+                <button
+                    type="button"
+                    id="btnDescartarTudo"
+                    class="btn btn-outline-danger"
+                    data-id="<%= lote.COD_LOTE %>">
+                    <i class="bi bi-trash"></i>
+                    Descartar todo o lote
+                </button>
             <% } else { %>
                 <p>Este lote não possui saldo disponível para descarte.</p>
             <% } %>
+            
         </div>
 
         <div class="table-card">

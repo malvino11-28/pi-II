@@ -78,7 +78,11 @@ class DescarteModel { //
 
         if (linhas.length > 0) {
             let linha = linhas[0];
-            let descarte = new DescarteModel(linha["COD_DESC"], linha["COD_PESSOA"], linha["COD_LOTE"], linha["DATA_DESC"], linha["QTD_DESC"], linha["MOTIVO_DESC"]);
+            let descarte = new DescarteModel(
+                linha["COD_DESC"],
+                linha["COD_PESSOA"],
+                linha["DATA_DESC"]
+            );
 
             return descarte;
         }

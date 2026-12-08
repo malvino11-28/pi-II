@@ -119,7 +119,9 @@
                                 </td>
 
                                 <td>
-                                    <%= pedidos[i].STATUS_PED %>
+                                    <span class="status-pedido status-<%= pedidos[i].STATUS_PED.toLowerCase().replaceAll(' ', '-') %>">
+                                        <%= pedidos[i].STATUS_PED %>
+                                    </span>
                                 </td>
 
                                 <td>

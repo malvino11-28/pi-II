@@ -402,14 +402,24 @@ class adminController {
     }
 
     async rotaExcluirProduto(req, res) {
-        let id = req.body.id;
-        if (id && id > 0) {
+        let id = Number(req.body.id);
+
+        if (Number.isInteger(id) && id > 0) {
             let produto = new ProdutoModel();
             let result = await produto.excluirProduto(id);
-            res.send({ ok: result });
-        } else {
-            res.send({ ok: false });
+
+            return res.send({
+                ok: result,
+                msg: result
+                    ? "Produto excluído com sucesso!"
+                    : "Não foi possível excluir o produto. Ele possui relacionamentos ou não existe."
+            });
         }
+
+        return res.send({
+            ok: false,
+            msg: "Produto inválido."
+        });
     }
 
     async rotaAtualizarProduto(req, res) {
@@ -489,33 +499,97 @@ class adminController {
 
     async rotaCadastrarLote(req, res) {
         let result;
-        let id = req.body.id;
-        let idProduto = req.body.produto;
+        let id = Number(req.body.id || 0);
+        let idProduto = Number(req.body.produto);
         let numeroLote = req.body.numeroLote;
-        let dataFabricacao = req.body.dataFabricacao || null;
-        let dataVencimento = req.body.dataVencimento;
-        let estoque = req.body.estoque;
+        let dataFabricacao = req.body.dataFabricacao;
+        let dataVencimento = req.body.dataVencimento || "9999-09-09";
+        let estoque = paraCentesimos(req.body.estoque) / 100;
+
+        let hoje = new Date().toLocaleDateString("pt-BR", {
+            timeZone: "America/Sao_Paulo"
+        }).split("/").reverse().join("-");
 
         if (
-            idProduto > 0 &&
-            numeroLote.trim() != "" &&
-            dataVencimento != "" &&
-            estoque != "" &&
-            estoque > 0 &&
-            dataFabricacao != "" &&
-            dataVencimento > dataFabricacao
+            !Number.isInteger(id) ||
+            id < 0 ||
+            !Number.isInteger(idProduto) ||
+            idProduto <= 0 ||
+            typeof numeroLote !== "string" ||
+            numeroLote.trim() === "" ||
+            numeroLote.trim().length > 50
         ) {
-            if (id > 0) {
-                let lote = new LoteModel(id, idProduto, numeroLote.trim(), dataFabricacao, dataVencimento, estoque);
-                result = await lote.atualizarLote();
-            } else {
-                let lote = new LoteModel(id, idProduto, numeroLote.trim(), dataFabricacao, dataVencimento, estoque);
-                result = await lote.cadastrarLote();
-            }
-            res.send({ ok: result });
-        } else {
-            res.send({ ok: false });
+            return res.send({
+                ok: false,
+                msg: "Produto ou número do lote inválido."
+            });
         }
+
+        if (!dataValidaCompra(dataFabricacao) || dataFabricacao > hoje) {
+            return res.send({
+                ok: false,
+                msg: "Informe uma data de fabricação válida e não futura."
+            });
+        }
+
+        if (
+            !dataValidaCompra(dataVencimento) ||
+            dataVencimento <= dataFabricacao
+        ) {
+            return res.send({
+                ok: false,
+                msg: "A validade deve ser posterior à fabricação."
+            });
+        }
+
+        if (!Number.isFinite(estoque) || estoque < 0) {
+            return res.send({
+                ok: false,
+                msg: "Informe uma quantidade de estoque válida."
+            });
+        }
+
+        let produtoModel = new ProdutoModel();
+        let produto = await produtoModel.obterProdutoId(idProduto);
+
+        if (!produto) {
+            return res.send({
+                ok: false,
+                msg: "Produto não encontrado."
+            });
+        }
+
+        if (
+            produto.UNI_MEDIDA_PROD === "UN" &&
+            !Number.isInteger(estoque)
+        ) {
+            return res.send({
+                ok: false,
+                msg: "Informe uma quantidade inteira para produtos em unidade."
+            });
+        }
+
+        let lote = new LoteModel(
+            id,
+            idProduto,
+            numeroLote.trim(),
+            dataFabricacao,
+            dataVencimento,
+            estoque
+        );
+
+        if (id > 0) {
+            result = await lote.atualizarLote();
+        } else {
+            result = await lote.cadastrarLote();
+        }
+
+        return res.send({
+            ok: result,
+            msg: result
+                ? "Lote salvo com sucesso!"
+                : "Não foi possível salvar o lote."
+        });
     }
 
     async rotaAlterarLote(req, res) {
@@ -626,15 +700,12 @@ class adminController {
             let itens = await itemPedidoModel.listarItensAdmin(id);
 
             let entregaModel = new EntregaModel();
-            let enderecoModel = new EnderecoModel();
             let entrega = await entregaModel.obterEntregaPedido(id);
-            let enderecos = await enderecoModel.listarEnderecosCliente(pedido.COD_PESSOA);
 
             return res.render("admin/controlePedido", {
                 pedido,
                 itens,
-                entrega,
-                enderecos
+                entrega
             });
         }
     }
@@ -667,6 +738,16 @@ class adminController {
                 permitido = true;
             }
         } else if (pedido.STATUS_PED === "Preparado") {
+            let entregaModel = new EntregaModel();
+            let entrega = await entregaModel.obterEntregaPedido(id);
+
+            if (entrega && entrega.DATA_AGENDADA === "9999-12-31") {
+                return res.send({
+                    ok: false,
+                    msg: "Defina a data da entrega antes de concluir a preparação."
+                });
+            }
+
             if (
                 novoStatus === "Retirado" ||
                 novoStatus === "Saiu para entrega" ||
@@ -739,10 +820,10 @@ class adminController {
                     });
                 }
             } else if (novoStatus == "Saiu para entrega") {
-                if (!entrega) {
+                if (!entrega || entrega.DATA_AGENDADA === "9999-12-31") {
                     return res.send({
                         ok: false,
-                        msg:"Cadastre a entrega antes de preparar o pedido"
+                        msg: "A entrega precisa estar agendada."
                     });
                 }
 
@@ -764,31 +845,47 @@ class adminController {
     }
 
     async rotaDefinirEntregaPedido(req, res) {
-        let id = req.params.id;
-        let idEndereco = req.body.idEndereco;
+        let id = Number(req.params.id);
         let data = req.body.data;
 
-        if (!id || id <= 0 || !idEndereco || idEndereco <= 0 || !data) {
+        let hoje = new Date().toLocaleDateString("pt-BR", {
+            timeZone: "America/Sao_Paulo"
+        }).split("/").reverse().join("-");
+
+        if (
+            !Number.isInteger(id) ||
+            id <= 0 ||
+            !dataValidaCompra(data) ||
+            data < hoje ||
+            data === "9999-12-31"
+        ) {
             return res.send({
                 ok: false,
-                msg: "Informe um endereço e uma data válidos."
+                msg: "Informe uma data de entrega válida."
             });
         }
 
         let entregaModel = new EntregaModel();
+        let entrega = await entregaModel.obterEntregaPedido(id);
 
-        let result = await entregaModel.definirEntregaPedido(id, idEndereco, data);
-
-        if (result) {
+        if (!entrega) {
             return res.send({
-                ok: true,
-                msg: "Entrega cadastrada!"
+                ok: false,
+                msg: "Este pedido está destinado à retirada na loja."
             });
         }
 
+        let result = await entregaModel.definirEntregaPedido(
+            id,
+            entrega.COD_END,
+            data
+        );
+
         return res.send({
-            ok: false,
-            msg: "Não foi possível cadastrar a entrega."
+            ok: result,
+            msg: result
+                ? "Data da entrega definida com sucesso!"
+                : "Não foi possível definir a data da entrega."
         });
     }
 
@@ -826,24 +923,43 @@ class adminController {
     }
 
     async rotaRegistrarDescarte(req, res) {
-        let id = req.params.id;
-        let qtd = req.body.qtd;
+        let id = Number(req.params.id);
+        let qtd = Number(req.body.qtd);
         let motivo = req.body.motivo;
+        let tudo = req.body.tudo === true;
         let idFuncionario = req.cookies.UserLogado;
 
-        if (!id || id <= 0 || !idFuncionario || idFuncionario <= 0) {
-            console.log(id);
-            console.log(idFuncionario);
+        if (
+            !Number.isInteger(id) ||
+            id <= 0 ||
+            !idFuncionario ||
+            idFuncionario <= 0
+        ) {
             return res.send({
                 ok: false,
-                msg:"Lote ou funcionário inválido."
+                msg: "Lote ou funcionário inválido."
             });
         }
 
-        if (!qtd || qtd <= 0) {
+        if (
+            !Number.isFinite(qtd) ||
+            qtd <= 0 ||
+            Number(qtd.toFixed(2)) !== qtd
+        ) {
             return res.send({
                 ok: false,
-                msg:"Informe uma quantidade maior do que zero."
+                msg: "Informe uma quantidade válida."
+            });
+        }
+
+        if (
+            typeof motivo !== "string" ||
+            motivo.trim() === "" ||
+            motivo.trim().length > 255
+        ) {
+            return res.send({
+                ok: false,
+                msg: "Informe um motivo válido para o descarte."
             });
         }
 
@@ -859,7 +975,14 @@ class adminController {
             });
         }
 
-        if (qtd > lote.EST_LOTE) {
+        if (tudo && qtd !== Number(lote.EST_LOTE)) {
+            return res.send({
+                ok: false,
+                msg: "O estoque do lote mudou. Atualize a página."
+            });
+        }
+
+        if (qtd > Number(lote.EST_LOTE)) {
             return res.send({
                 ok: false,
                 msg: "A quantidade informada é maior que o estoque do lote."
@@ -876,7 +999,10 @@ class adminController {
             });
         }
 
-        if (produto.UNI_MEDIDA_PROD == "UN" && !isInteger(qtd)) {
+        if (
+            produto.UNI_MEDIDA_PROD === "UN" &&
+            !Number.isInteger(qtd)
+        ) {
             return res.send({
                 ok: false,
                 msg: "Informe uma quantidade inteira para produtos em unidade."
@@ -912,7 +1038,13 @@ class adminController {
             });
         }
 
-        let estoqueAtualizado = await loteModel.baixarEstoque(id, qtd);
+        let estoqueAtualizado = await loteModel.baixarEstoque(
+            id,
+            qtd,
+            null,
+            null,
+            qtd === Number(lote.EST_LOTE)
+        );
 
         if (!estoqueAtualizado) {
             await item.excluirItemDesc(descarte.COD_DESC);
@@ -920,13 +1052,15 @@ class adminController {
 
             return res.send({
                 ok: false,
-                msg: "Erro ao atualizar estoque: O saldo do lote pode ter mudado."
+                msg: "Erro ao atualizar estoque: o saldo do lote pode ter mudado."
             });
         }
 
         return res.send({
             ok: true,
-            msg: "Descarte registrado e estoque atualizado!"
+            msg: tudo
+                ? "Descarte total do lote realizado com sucesso!"
+                : "Descarte registrado e estoque atualizado!"
         });
     }
 
@@ -1309,7 +1443,16 @@ class adminController {
             });
         }
 
-        if (!inicio || !fim || fim < inicio) { // a ser ajustado
+        let hoje = new Date().toLocaleDateString("pt-BR", {
+            timeZone: "America/Sao_Paulo"
+        }).split("/").reverse().join("-");
+
+        if (
+            !dataValidaCompra(inicio) ||
+            !dataValidaCompra(fim) ||
+            inicio < hoje ||
+            fim < inicio
+        ) { 
             return res.send({
                 ok: false,
                 msg: "Informe datas válidas."
@@ -1356,10 +1499,11 @@ class adminController {
                 }
             }
 
-            if (!lote || lote.DATA_VENC_LOTE < inicio) {
+            if (!lote || lote.DATA_VENC_LOTE < inicio ||
+                lote.DATA_VENC_LOTE < fim) {
                 return res.send({
                     ok: false,
-                    msg: "Um dos lotes está indisponível."
+                    msg: "A promoção não pode ultrapassar a validade de nenhum dos lotes selecionados."
                 });
             }
 

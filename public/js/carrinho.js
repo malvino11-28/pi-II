@@ -41,48 +41,87 @@ document.addEventListener("DOMContentLoaded", () => {
         btnFinalizar.addEventListener("click", finalizarCompra);
     }
 
+    const modalidadeAtendimento = document.querySelector("#modalidadeAtendimento");
+
+    if (modalidadeAtendimento) {
+        modalidadeAtendimento.addEventListener("change", () => {
+            let bloco = document.querySelector("#blocoEnderecoEntrega");
+            let endereco = document.querySelector("#enderecoEntrega");
+
+            if (modalidadeAtendimento.value === "Entrega") {
+                bloco.style.display = "block";
+            } else {
+                bloco.style.display = "none";
+                endereco.value = "";
+            }
+        });
+    }
+
     async function adicionarItem() {
         const produtoId = this.dataset.produto;
-        const estoque = this.dataset.estoque;
-
-        const qtd = document.querySelector("#qty").value;
+        const estoque = Number(this.dataset.estoque);
+        const campoQtd = document.querySelector("#qty");
+        const qtd = Number(campoQtd.value);
 
         if (!produtoId) {
             alert("Produto não encontrado.");
             return;
         }
 
-        if (!qtd || qtd <= 0 || qtd > estoque) {
+        if (
+            !Number.isFinite(qtd) ||
+            qtd <= 0 ||
+            qtd > estoque ||
+            Number(qtd.toFixed(2)) !== qtd ||
+            !campoQtd.checkValidity()
+        ) {
             alert("Quantidade inválida.");
             return;
         }
 
-        // buscando obj do produto no banco
-
         let res = await fetch(`/produtos/obter/${produtoId}`);
         let obj = await res.json();
 
+        if (!obj.ok) {
+            alert(obj.msg || "Produto não encontrado.");
+            return;
+        }
+
         let produto = obj.produto;
 
+        if (
+            produto.unidade === "UN" &&
+            !Number.isInteger(qtd)
+        ) {
+            alert("Informe uma quantidade inteira.");
+            return;
+        }
+
         let indice = -1;
-        for (let i = 0; i<listaCarrinho.length;i++) {
+
+        for (let i = 0; i < listaCarrinho.length; i++) {
             if (listaCarrinho[i].id == produtoId) {
                 indice = i;
             }
         }
 
         if (indice >= 0) {
-            const novaQtd = Number((Number(listaCarrinho[indice].quantidade) + Number(qtd)).toFixed(2));
+            const novaQtd = Number(
+                (Number(listaCarrinho[indice].quantidade) + qtd)
+                    .toFixed(2)
+            );
 
-            if (novaQtd > estoque) {
-                alert("Quantidade inválida.");
+            if (
+                novaQtd > estoque ||
+                (produto.unidade === "UN" && !Number.isInteger(novaQtd))
+            ) {
+                alert("Quantidade inválida ou estoque insuficiente.");
                 return;
             }
 
             listaCarrinho[indice].quantidade = novaQtd;
             listaCarrinho[indice].estoque = estoque;
         } else {
-            //adicionando novo produto
             listaCarrinho.push({
                 id: produto.id,
                 nome: produto.nome,
@@ -91,7 +130,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 unidade: produto.unidade,
                 quantidade: qtd,
                 estoque: estoque
-            })
+            });
         }
 
         salvarCarrinho();
@@ -151,9 +190,14 @@ document.addEventListener("DOMContentLoaded", () => {
                                 <div class="product-info">
                                     <h5>${item.nome}</h5>
                                     <p>
-                                        Preço: R$
+                                        Preço:
+
                                         <span id="preco-normal-${item.id}">
-                                            ${formatarValor(item.preco)}
+                                            R$ ${formatarValor(item.preco)}
+                                        </span>
+
+                                        <span id="preco-promo-${item.id}"
+                                            class="text-success fw-bold d-none">
                                         </span>
                                     </p>
 
@@ -239,6 +283,8 @@ document.addEventListener("DOMContentLoaded", () => {
             campoSubtotal.textContent = formatarValor(0);
             campoTotal.textContent = formatarValor(0);
             campoDesconto.textContent = formatarValor(0);
+
+            btnFinalizar.disabled = false;
             return;
         }
 
@@ -284,6 +330,7 @@ document.addEventListener("DOMContentLoaded", () => {
             let normal = 0;
             let atual = 0;
             let preco = 0;
+            let precoPromocional = 0;
 
             for (let j = 0; j < obj.itens.length; j++) {
                 let linha = obj.itens[j];
@@ -292,11 +339,34 @@ document.addEventListener("DOMContentLoaded", () => {
                     normal += Number(linha.subtotalNormal);
                     atual += Number(linha.subtotal);
                     preco = Number(linha.valorNormal);
+                    precoPromocional = Number(linha.valorUnitario);
                 }
             }
 
-            document.querySelector("#preco-normal-" + item.id).textContent =
-                formatarValor(preco);
+            let campoNormal = document.querySelector("#preco-normal-" + item.id);
+
+            let campoPromo = document.querySelector("#preco-promo-" + item.id);
+
+            campoNormal.textContent = "R$ " + formatarValor(preco);
+
+            if (precoPromocional < preco) {
+                campoNormal.classList.add(
+                    "text-decoration-line-through",
+                    "opacity-50"
+                );
+
+                campoPromo.textContent =
+                    "R$ " + formatarValor(precoPromocional);
+
+                campoPromo.classList.remove("d-none");
+            } else {
+                campoNormal.classList.remove(
+                    "text-decoration-line-through",
+                    "opacity-50"
+                );
+
+                campoPromo.classList.add("d-none");
+            }
 
             document.querySelector("#subtotal-" + item.id).textContent =
                 "R$ " + formatarValor(atual);
@@ -324,6 +394,10 @@ document.addEventListener("DOMContentLoaded", () => {
             const id = botao.dataset.id;
             const acao = botao.dataset.acao;
 
+            if (acao === "alterar") {
+                return;
+            }
+
             if (acao === "remover") {
                 let novaLista = [];
 
@@ -344,14 +418,27 @@ document.addEventListener("DOMContentLoaded", () => {
                     }
                 }
 
+                if (!item) {
+                    return;
+                }
+
                 const passo = obterPasso(item);
+                const quantidadeAtual = Number(item.quantidade);
 
-                let novaQtd = item.quantidade;
+                let novaQtd;
 
-                if (acao === "aumentar") {
-                    novaQtd += passo;
+                if (passo === 1 && !Number.isInteger(quantidadeAtual)) {
+                    if (acao === "aumentar") {
+                        novaQtd = Math.ceil(quantidadeAtual);
+                    } else {
+                        novaQtd = Math.floor(quantidadeAtual);
+                    }
                 } else {
-                    novaQtd -= passo;
+                    if (acao === "aumentar") {
+                        novaQtd = quantidadeAtual + passo;
+                    } else {
+                        novaQtd = quantidadeAtual - passo;
+                    }
                 }
 
                 novaQtd = Number(novaQtd.toFixed(2));
@@ -364,6 +451,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     alert("Estoque insuficiente!");
                     return;
                 }
+
                 item.quantidade = novaQtd;
             }
 
@@ -372,9 +460,14 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         containerCarrinho.addEventListener("change", function (e) {
-            let item;
             const input = e.target;
             const id = input.dataset.id;
+
+            if (input.dataset.acao !== "alterar") {
+                return;
+            }
+
+            let item;
 
             for (let i = 0; i < listaCarrinho.length; i++) {
                 if (listaCarrinho[i].id == id) {
@@ -382,18 +475,25 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             }
 
-            if (input.dataset.acao !== "alterar") {
+            if (!item) {
                 return;
             }
 
             const quantidade = Number(input.value);
 
-            if (!quantidade || quantidade > Number(item.estoque)) {
+            if (
+                !Number.isFinite(quantidade) ||
+                quantidade <= 0 ||
+                quantidade > Number(item.estoque) ||
+                Number(quantidade.toFixed(2)) !== quantidade ||
+                (item.unidade === "UN" && !Number.isInteger(quantidade))
+            ) {
                 alert("Quantidade inválida ou estoque insuficiente.");
                 exibirCarrinho();
                 return;
             }
-            item.quantidade = Number(quantidade.toFixed(2));
+
+            item.quantidade = quantidade;
 
             salvarCarrinho();
             exibirCarrinho();
@@ -406,13 +506,26 @@ document.addEventListener("DOMContentLoaded", () => {
     async function finalizarCompra() {
         const FormaRecebimento = document.querySelector("#FormaRecebimento");
 
+        if (listaCarrinho.length === 0) {
+            alert("Seu carrinho está vazio.");
+            return;
+        }
+
         if (!FormaRecebimento.value) {
             alert("Selecione uma forma de pagamento.");
             return;
         }
 
-        if (listaCarrinho.length === 0) {
-            alert("Seu carrinho está vazio.");
+        let modalidade = document.querySelector("#modalidadeAtendimento").value;
+        let idEndereco = document.querySelector("#enderecoEntrega").value;
+
+        if (modalidade !== "Retirada" && modalidade !== "Entrega") {
+            alert("Selecione uma modalidade de atendimento.");
+            return;
+        }
+
+        if (modalidade === "Entrega" && !idEndereco) {
+            alert("Selecione um endereço para a entrega.");
             return;
         }
 
@@ -440,7 +553,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 },
                 body: JSON.stringify({
                     itens: itens,
-                    formaRec: FormaRecebimento.value
+                    formaRec: FormaRecebimento.value,
+                    modalidade: modalidade,
+                    idEndereco: modalidade === "Entrega" ? idEndereco : null
                 })
             }).then(res => {
                 return res.json();
@@ -472,10 +587,31 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         let consulta = ++consultaProduto;
-        let quantidade = Number(document.querySelector("#qty").value);
 
-        if (!Number.isFinite(quantidade) || quantidade <= 0) {
-            campo.textContent = "";
+        let precoNormal = document.querySelector("#precoNormalProduto");
+        let precoPromo = document.querySelector("#precoPromoProduto");
+        let parcelado = document.querySelector("#precoParceladoProduto");
+
+        precoNormal.classList.remove(
+            "text-decoration-line-through",
+            "opacity-50"
+        );
+
+        precoPromo.classList.add("d-none");
+        parcelado.classList.add("d-none");
+
+        let campoQtd = document.querySelector("#qty");
+        let quantidade = Number(campoQtd.value);
+
+        if (
+            !Number.isFinite(quantidade) ||
+            quantidade <= 0 ||
+            !campoQtd.checkValidity()
+        ) {
+            campo.textContent = quantidade > 0
+                ? "Quantidade inválida."
+                : "";
+
             return;
         }
 
@@ -502,6 +638,27 @@ document.addEventListener("DOMContentLoaded", () => {
             campo.textContent = obj.msg || obj.mensagem;
             return;
         }
+
+        let linha = obj.itens[0];
+
+        if (Number(linha.valorUnitario) < Number(linha.valorNormal)) {
+            precoNormal.classList.add(
+                "text-decoration-line-through",
+                "opacity-50"
+            );
+
+            precoPromo.textContent =
+                "R$ " + formatarValor(linha.valorUnitario);
+
+            precoPromo.classList.remove("d-none");
+        }
+
+        parcelado.textContent =
+            "em até 2x de R$ " +
+            formatarValor(Number(linha.valorUnitario) / 2) +
+            " sem juros";
+
+        parcelado.classList.remove("d-none");
 
         campo.textContent = obj.desconto > 0
             ? "Total com promoção para esta quantidade: R$ " +

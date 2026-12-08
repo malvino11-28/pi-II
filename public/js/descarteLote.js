@@ -1,31 +1,56 @@
 document.addEventListener("DOMContentLoaded", () => {
     let botao = document.querySelector("#btnDescartar");
+    let botaoTudo = document.querySelector("#btnDescartarTudo");
 
     if (botao) {
         botao.addEventListener("click", registrarDescarte);
     }
 
+    if (botaoTudo) {
+        botaoTudo.addEventListener("click", registrarDescarte);
+    }
+
     function registrarDescarte() {
         let id = this.dataset.id;
 
-        let qtd = document.querySelector("#quantidadeDescarte").value;
-        let motivo = document.querySelector("#motivoDescarte").value.trim();
+        let campoQtd = document.querySelector("#quantidadeDescarte");
+        let campoMotivo = document.querySelector("#motivoDescarte");
 
-        if (!qtd || qtd <= 0 || motivo === "") {
+        let tudo = this.id === "btnDescartarTudo";
+
+        if (tudo) {
+            campoQtd.value = campoQtd.max;
+        }
+
+        let qtd = Number(campoQtd.value);
+        let motivo = campoMotivo.value.trim();
+
+        if (
+            !Number.isFinite(qtd) ||
+            qtd <= 0 ||
+            qtd > Number(campoQtd.max) ||
+            Number(qtd.toFixed(2)) !== qtd ||
+            (campoQtd.step === "1" && !Number.isInteger(qtd)) ||
+            motivo === ""
+        ) {
             alert("Informe uma quantidade válida e um motivo de descarte!");
             return;
         }
 
-        if (!confirm(`Confirma o descarte de ${qtd} deste lote?`)) {
+        let mensagem = tudo ? `Confirma o descarte de todo o estoque deste lote (${qtd})?` : `Confirma o descarte de ${qtd} deste lote?`;
+
+        if (!confirm(mensagem)) {
             return;
         }
 
         botao.disabled = true;
+        botaoTudo.disabled = true;
 
         let obj = {
             qtd: qtd,
-            motivo: motivo
-        }
+            motivo: motivo,
+            tudo: tudo
+        };
 
         fetch(`/admin/produto/descarte-lote/${id}`, {
             method: "POST",
@@ -42,7 +67,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 window.location.reload();
             } else {
                 botao.disabled = false;
+                botaoTudo.disabled = false;
             }
-        })
+        });
     }
 });

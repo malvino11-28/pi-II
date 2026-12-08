@@ -201,22 +201,39 @@
     <script src="/js/carrinho.js"></script>
     <script>
       function altQty(delta) {
-        const input = document.getElementById("qty");
-        const passo = Number(input.step) || 1;
-        const quantidadeAtual = Number(input.value);
+            const input = document.getElementById("qty");
+            const passo = Number(input.step);
+            const minimo = Number(input.min);
+            const maximo = Number(input.max);
 
-        const novaQuantidade = Number(
-            (quantidadeAtual + (delta * passo)).toFixed(2)
-        );
+            let quantidadeAtual = Number(input.value);
+            let novaQuantidade;
 
-        const minimo = Number(input.min);
-        const maximo = input.max;
+            if (maximo <= 0) {
+                return;
+            }
 
-        if (novaQuantidade >= minimo && novaQuantidade <= maximo) {
-         input.value = novaQuantidade;  
+            if (!Number.isFinite(quantidadeAtual) || quantidadeAtual <= 0) {
+                quantidadeAtual = minimo;
+            }
+
+            if (passo === 1 && !Number.isInteger(quantidadeAtual)) {
+                if (delta > 0) {
+                    novaQuantidade = Math.ceil(quantidadeAtual);
+                } else {
+                    novaQuantidade = Math.floor(quantidadeAtual);
+                }
+            } else {
+                novaQuantidade = quantidadeAtual + delta * passo;
+            }
+
+            novaQuantidade = Number(novaQuantidade.toFixed(2));
+
+            if (novaQuantidade >= minimo && novaQuantidade <= maximo) {
+                input.value = novaQuantidade;
+            }
         }
-
-        }
+        
       function trocarImg(thumb, src) {
         document.getElementById("imgPrincipal").src = src;
         document

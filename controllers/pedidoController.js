@@ -4,6 +4,8 @@ const ProdutoModel = require("../models/produtoModel");
 const LoteModel = require("../models/loteModel");
 const PessoaFisicaModel = require("../models/pessoaFisicaModel");
 const ItemPromoModel = require("../models/itemPromoModel");
+const EntregaModel = require("../models/entregaModel");
+const EnderecoModel = require("../models/enderecoModel");
 
 const FORMAS_PAGAMENTO = ["PIX", "Cartão", "Dinheiro"];
 
@@ -167,6 +169,36 @@ class PedidoController {
         const itens = req.body.itens;
         const formaRec = req.body.formaRec;
 
+        const modalidade = req.body.modalidade;
+        const idEndereco = Number(req.body.idEndereco);
+
+        if (modalidade !== "Retirada" && modalidade !== "Entrega") {
+            return res.send({
+                ok: false,
+                msg: "Modalidade de atendimento inválida."
+            });
+        }
+
+        if (modalidade === "Entrega") {
+            let enderecoModel = new EnderecoModel();
+            let enderecos = await enderecoModel.listarEnderecosCliente(codPessoa);
+
+            let enderecoValido = false;
+
+            for (let i = 0; i < enderecos.length; i++) {
+                if (Number(enderecos[i].COD_END) === idEndereco) {
+                    enderecoValido = true;
+                }
+            }
+
+            if (!enderecoValido) {
+                return res.send({
+                    ok: false,
+                    msg: "Selecione um endereço válido."
+                });
+            }
+        }
+
         if (!Array.isArray(itens) || itens.length === 0) {
             return res.send({
                 ok: false,
@@ -207,6 +239,21 @@ class PedidoController {
         }
 
         let codPedido = pedido.COD_PED;
+
+        if (modalidade === "Entrega") {
+            let entregaModel = new EntregaModel();
+
+            let entregaSalva = await entregaModel.definirEntregaPedido(codPedido, idEndereco, "9999-12-31");
+
+            if (!entregaSalva) {
+                await pedido.excluirPedido(codPedido);
+
+                return res.send({
+                    ok: false,
+                    msg: "Não foi possível registrar a entrega do pedido."
+                });
+            }
+        }
 
         let loteModel = new LoteModel();
 

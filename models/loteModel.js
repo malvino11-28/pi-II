@@ -77,7 +77,7 @@ class LoteModel {
         return result;
     }
 
-    async baixarEstoque(idLote, quantidade, codPromo = null, valorPromo = null) {
+    async baixarEstoque(idLote, quantidade, codPromo = null, valorPromo = null, tudo = false) {
         let sql;
         let values;
 
@@ -126,7 +126,6 @@ class LoteModel {
                     AND P.QTD_PROD >= ?
                     AND ? > 0
             `;
-
             values = [
                 quantidade,
                 quantidade,
@@ -135,6 +134,32 @@ class LoteModel {
                 quantidade,
                 quantidade
             ];
+            
+            if (tudo) {
+                sql = `
+                    UPDATE LOTE L
+                    INNER JOIN PRODUTO P
+                        ON P.COD_PROD = L.COD_PROD
+                    LEFT JOIN ITEM_PROMO I
+                        ON I.COD_LOTE = L.COD_LOTE
+                        AND I.COD_PROD = L.COD_PROD
+                    SET L.EST_LOTE = 0,
+                        P.QTD_PROD = P.QTD_PROD - ?,
+                        I.QTD_PROMO = 0
+                    WHERE L.COD_LOTE = ?
+                        AND L.EST_LOTE = ?
+                        AND P.QTD_PROD >= ?
+                        AND ? > 0
+                `;
+
+                values = [
+                    quantidade,
+                    idLote,
+                    quantidade,
+                    quantidade,
+                    quantidade
+                ];
+            }
         }
 
         let result = await db.ExecutaComandoNonQuery(sql, values);
@@ -143,7 +168,15 @@ class LoteModel {
     }
 
     async obterLoteId(id) {
-        let sql = "SELECT * FROM LOTE WHERE COD_LOTE = ?";
+        let sql = `
+            SELECT COD_LOTE, COD_PROD, NUM_LOTE,
+                DATE_FORMAT(DATA_FAB_LOTE, '%Y-%m-%d') AS DATA_FAB_LOTE,
+                DATE_FORMAT(DATA_VENC_LOTE, '%Y-%m-%d') AS DATA_VENC_LOTE,
+                EST_LOTE,
+                DATA_VENC_LOTE < CURDATE() AS VENCIDO
+            FROM LOTE
+            WHERE COD_LOTE = ?
+        `;
         let values = [id];
 
         let linhas = await db.ExecutaComando(sql, values);
@@ -159,7 +192,7 @@ class LoteModel {
                 linha["DATA_VENC_LOTE"],
                 linha["EST_LOTE"]
             );
-
+            lote.VENCIDO = linha["VENCIDO"];
             return lote;
         }
 
@@ -210,7 +243,14 @@ class LoteModel {
     }
 
     async listarLoteProduto(idProduto) {
-        let sql = "SELECT * FROM LOTE WHERE COD_PROD = ?";
+        let sql = `
+            SELECT COD_LOTE, COD_PROD, NUM_LOTE,
+                DATE_FORMAT(DATA_FAB_LOTE, '%Y-%m-%d') AS DATA_FAB_LOTE,
+                DATE_FORMAT(DATA_VENC_LOTE, '%Y-%m-%d') AS DATA_VENC_LOTE,
+                EST_LOTE
+            FROM LOTE
+            WHERE COD_PROD = ?
+        `;
         let values = [idProduto];
 
         let result = await db.ExecutaComando(sql, values);

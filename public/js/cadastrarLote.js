@@ -3,10 +3,22 @@ document.addEventListener("DOMContentLoaded", () => {
     let btnExcluir = document.querySelectorAll(".btn-excluir");
     let btnAlterar = document.querySelector("#btnSalvarAlteracao");
 
-    if (btnExcluir.length > 0) {
-        for(let i = 0; i < btnExcluir.length; i++) {
-            btnExcluir[i].addEventListener("click", excluirLote);
-        }
+    let form = document.querySelector("#formLote");
+    let produto = document.querySelector("#produtoLote");
+    let numeroLote = document.querySelector("#numLote");
+    let dataFabricacao = document.querySelector("#dataFabLote");
+    let dataVencimento = document.querySelector("#dataVencLote");
+    let estoque = document.querySelector("#estLote");
+
+    let campos = [
+        numeroLote,
+        dataFabricacao,
+        dataVencimento,
+        estoque
+    ];
+
+    for (let i = 0; i < btnExcluir.length; i++) {
+        btnExcluir[i].addEventListener("click", excluirLote);
     }
 
     if (btnCadastrar) {
@@ -17,56 +29,133 @@ document.addEventListener("DOMContentLoaded", () => {
         btnAlterar.addEventListener("click", alterarLote);
     }
 
-    let produto = document.querySelector("#produtoLote");
-    let numeroLote = document.querySelector("#numLote");
-    let dataFabricacao = document.querySelector("#dataFabLote");
-    let dataVencimento = document.querySelector("#dataVencLote");
-    let estoque = document.querySelector("#estLote");
+    for (let i = 0; i < campos.length; i++) {
+        campos[i].addEventListener("blur", () => {
+            validarCampos(campos[i]);
+        });
 
-    function cadastrarLote() {
+        campos[i].addEventListener("change", () => {
+            validarCampos(campos[i]);
+
+            if (
+                campos[i] === dataFabricacao &&
+                dataVencimento.value !== ""
+            ) {
+                validarCampos(dataVencimento);
+            }
+        });
+    }
+
+    form.addEventListener("reset", () => {
+        for (let i = 0; i < campos.length; i++) {
+            campos[i].classList.remove("is-valid");
+            campos[i].classList.remove("is-invalid");
+            campos[i].setCustomValidity("");
+        }
+    });
+
+    function validarCampos(campo = null) {
+        numeroLote.setCustomValidity("");
+        dataVencimento.setCustomValidity("");
+
+        if (numeroLote.value.trim() === "") {
+            numeroLote.setCustomValidity("Informe o número do lote.");
+        }
+
         if (
-            produto.value != "" &&
-            produto.value > 0 &&
-            numeroLote.value.trim() != "" &&
-            dataVencimento.value != "" &&
-            estoque.value != "" &&
-            estoque.value >= 0 &&
-            (dataFabricacao.value == "" || dataVencimento.value > dataFabricacao.value)
+            dataVencimento.value !== "" &&
+            dataFabricacao.value !== "" &&
+            dataVencimento.value <= dataFabricacao.value
         ) {
-            let obj = {
-                produto: produto.value,
-                numeroLote: numeroLote.value,
-                dataFabricacao: dataFabricacao.value || null,
-                dataVencimento: dataVencimento.value,
-                estoque: estoque.value
+            dataVencimento.setCustomValidity(
+                "A validade deve ser posterior à fabricação."
+            );
+        }
+
+        let valido = true;
+
+        for (let i = 0; i < campos.length; i++) {
+            let campoValido = campos[i].checkValidity();
+
+            if (campo === null || campo === campos[i]) {
+                if (campoValido) {
+                    campos[i].classList.remove("is-invalid");
+                    campos[i].classList.add("is-valid");
+                } else {
+                    campos[i].classList.remove("is-valid");
+                    campos[i].classList.add("is-invalid");
+                }
             }
 
-            fetch("/admin/produto/cadastrar-lote", {
-                body: JSON.stringify(obj),
-                method: "POST",
-                headers: { "Content-type": "application/json" }
-            }).then((res) => {
-                return res.json();
-            }).then((resBody) => {
-                if (resBody.ok) {
-                    alert("Lote cadastrado com sucesso!");
-                    window.location.reload();
-                } else {
-                    alert("Erro ao cadastrar lote.");
-                }
-            })
-        } else {
-            alert("Preencha todos os campos corretamente.");
+            if (!campoValido) {
+                valido = false;
+            }
         }
+
+        return valido;
+    }
+
+    function cadastrarLote() {
+        let idAlteracao = document.querySelector("#idLote");
+        let alteracao = idAlteracao !== null;
+
+        if (
+            !validarCampos() ||
+            produto.value <= 0 ||
+            (alteracao && idAlteracao.value <= 0)
+        ) {
+            alert("Revise os campos em vermelho antes de salvar.");
+            return;
+        }
+
+        let obj = {
+            produto: produto.value,
+            numeroLote: numeroLote.value.trim(),
+            dataFabricacao: dataFabricacao.value,
+            dataVencimento: dataVencimento.value,
+            estoque: estoque.value
+        };
+
+        if (alteracao) {
+            obj.id = idAlteracao.value;
+        }
+
+        fetch("/admin/produto/cadastrar-lote", {
+            body: JSON.stringify(obj),
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            }
+        }).then(res => {
+            return res.json();
+        }).then(resBody => {
+            if (resBody.ok) {
+                alert(
+                    alteracao
+                        ? "Lote atualizado com sucesso!"
+                        : "Lote cadastrado com sucesso!"
+                );
+
+                if (alteracao) {
+                    window.location.href =
+                        "/admin/produto/gerenciamento-lote/" +
+                        produto.value;
+                } else {
+                    window.location.reload();
+                }
+            } else {
+                alert(resBody.msg || "Não foi possível salvar o lote.");
+            }
+        });
     }
 
     function excluirLote() {
         let idExclusao = this.dataset.id;
 
-        if(confirm("Deseja realmente excluir este lote?")) {
+        if (confirm("Deseja realmente excluir este lote?")) {
             let obj = {
                 id: idExclusao
-            }
+            };
 
             fetch("/admin/produto/excluir-lote", {
                 method: "POST",
@@ -74,56 +163,20 @@ document.addEventListener("DOMContentLoaded", () => {
                 headers: {
                     "Content-Type": "application/json"
                 }
-            }).then(function(res){
+            }).then(res => {
                 return res.json();
-            }).then(function (resBody) {
+            }).then(resBody => {
                 if (resBody.ok) {
                     alert("Lote excluído com sucesso!");
                     window.location.reload();
                 } else {
                     alert("Erro ao excluir lote.");
                 }
-            })
+            });
         }
     }
 
     function alterarLote() {
-        let idAlteracao = document.querySelector("#idLote");
-
-        if (
-            idAlteracao.value > 0 &&
-            produto.value != "" &&
-            produto.value > 0 &&
-            numeroLote.value.trim() != "" &&
-            dataVencimento.value != "" &&
-            estoque.value != "" &&
-            estoque.value >= 0 &&
-            (dataFabricacao.value == "" || dataVencimento.value > dataFabricacao.value)
-        ) {
-            let obj = {
-                id: idAlteracao.value,
-                produto: produto.value,
-                numeroLote: numeroLote.value,
-                dataFabricacao: dataFabricacao.value || null,
-                dataVencimento: dataVencimento.value,
-                estoque: estoque.value
-            }
-
-            fetch("/admin/produto/cadastrar-lote",
-                {
-                    method: "POST",
-                    body: JSON.stringify(obj),
-                    headers: { "Content-Type": "application/json"},
-                }).then((res) => {
-                    return res.json();
-                }).then((resBody) => {
-                    if (resBody.ok) {
-                        alert("Lote atualizado com sucesso!");
-                        window.location.href = "/admin/produto/gerenciamento-lote/" + produto.value;
-                    } else {
-                        alert("Erro ao atualizar lote.");
-                    }
-                })
-        }
+        cadastrarLote();
     }
-})
+});

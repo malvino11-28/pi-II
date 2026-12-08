@@ -190,9 +190,14 @@ document.addEventListener("DOMContentLoaded", () => {
                                 <div class="product-info">
                                     <h5>${item.nome}</h5>
                                     <p>
-                                        Preço: R$
+                                        Preço:
+
                                         <span id="preco-normal-${item.id}">
-                                            ${formatarValor(item.preco)}
+                                            R$ ${formatarValor(item.preco)}
+                                        </span>
+
+                                        <span id="preco-promo-${item.id}"
+                                            class="text-success fw-bold d-none">
                                         </span>
                                     </p>
 
@@ -325,6 +330,7 @@ document.addEventListener("DOMContentLoaded", () => {
             let normal = 0;
             let atual = 0;
             let preco = 0;
+            let precoPromocional = 0;
 
             for (let j = 0; j < obj.itens.length; j++) {
                 let linha = obj.itens[j];
@@ -333,11 +339,34 @@ document.addEventListener("DOMContentLoaded", () => {
                     normal += Number(linha.subtotalNormal);
                     atual += Number(linha.subtotal);
                     preco = Number(linha.valorNormal);
+                    precoPromocional = Number(linha.valorUnitario);
                 }
             }
 
-            document.querySelector("#preco-normal-" + item.id).textContent =
-                formatarValor(preco);
+            let campoNormal = document.querySelector("#preco-normal-" + item.id);
+
+            let campoPromo = document.querySelector("#preco-promo-" + item.id);
+
+            campoNormal.textContent = "R$ " + formatarValor(preco);
+
+            if (precoPromocional < preco) {
+                campoNormal.classList.add(
+                    "text-decoration-line-through",
+                    "opacity-50"
+                );
+
+                campoPromo.textContent =
+                    "R$ " + formatarValor(precoPromocional);
+
+                campoPromo.classList.remove("d-none");
+            } else {
+                campoNormal.classList.remove(
+                    "text-decoration-line-through",
+                    "opacity-50"
+                );
+
+                campoPromo.classList.add("d-none");
+            }
 
             document.querySelector("#subtotal-" + item.id).textContent =
                 "R$ " + formatarValor(atual);
@@ -559,6 +588,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
         let consulta = ++consultaProduto;
 
+        let precoNormal = document.querySelector("#precoNormalProduto");
+        let precoPromo = document.querySelector("#precoPromoProduto");
+        let parcelado = document.querySelector("#precoParceladoProduto");
+
+        precoNormal.classList.remove(
+            "text-decoration-line-through",
+            "opacity-50"
+        );
+
+        precoPromo.classList.add("d-none");
+        parcelado.classList.add("d-none");
+
         let campoQtd = document.querySelector("#qty");
         let quantidade = Number(campoQtd.value);
 
@@ -597,6 +638,27 @@ document.addEventListener("DOMContentLoaded", () => {
             campo.textContent = obj.msg || obj.mensagem;
             return;
         }
+
+        let linha = obj.itens[0];
+
+        if (Number(linha.valorUnitario) < Number(linha.valorNormal)) {
+            precoNormal.classList.add(
+                "text-decoration-line-through",
+                "opacity-50"
+            );
+
+            precoPromo.textContent =
+                "R$ " + formatarValor(linha.valorUnitario);
+
+            precoPromo.classList.remove("d-none");
+        }
+
+        parcelado.textContent =
+            "em até 2x de R$ " +
+            formatarValor(Number(linha.valorUnitario) / 2) +
+            " sem juros";
+
+        parcelado.classList.remove("d-none");
 
         campo.textContent = obj.desconto > 0
             ? "Total com promoção para esta quantidade: R$ " +

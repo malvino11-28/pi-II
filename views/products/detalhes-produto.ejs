@@ -22,12 +22,22 @@
                 <h1 class="produto-titulo">
                     <%= produto.NOME_PROD %>
                 </h1>
+
                 <div class="preco-wrap">
                     <div class="preco-atual">
-                        R$ <%= formatarValor(produto.VALOR_UNI_PROD) %>
+                        <span id="precoNormalProduto">
+                            R$ <%= formatarValor(produto.VALOR_UNI_PROD) %>
+                        </span>
+
+                        <span id="precoPromoProduto"
+                            class="text-success fw-bold d-none">
+                        </span>
                     </div>
-                    <div class="preco-parcelado">
-                        em até 2x de R$ <%= formatarValor(Number(produto.VALOR_UNI_PROD) / 2) %> sem juros
+
+                    <div class="preco-parcelado" id="precoParceladoProduto">
+                        em até 2x de R$ <%= formatarValor(
+                            Number(produto.VALOR_UNI_PROD) / 2
+                        ) %> sem juros
                     </div>
                 </div>
 

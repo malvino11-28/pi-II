@@ -181,10 +181,6 @@ class ProdutoModel {
                   WHERE LOTE.COD_PROD = PRODUTO.COD_PROD
               )
               AND NOT EXISTS (
-                  SELECT 1 FROM INF_NUTRICIONAIS
-                  WHERE INF_NUTRICIONAIS.COD_PROD = PRODUTO.COD_PROD
-              )
-              AND NOT EXISTS (
                   SELECT 1 FROM ITEM_PEDIDO
                   WHERE ITEM_PEDIDO.COD_PROD = PRODUTO.COD_PROD
               )

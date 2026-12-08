@@ -994,3 +994,7 @@ body {
 .status-cancelado {
     color: #dc2626;
 }
+
+tr:has(.lote-promocao:checked) > td {
+    background-color: #d1e7dd !important;
+}

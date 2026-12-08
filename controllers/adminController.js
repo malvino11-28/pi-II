@@ -1445,7 +1445,16 @@ class adminController {
             });
         }
 
-        if (!inicio || !fim || fim < inicio) { // a ser ajustado
+        let hoje = new Date().toLocaleDateString("pt-BR", {
+            timeZone: "America/Sao_Paulo"
+        }).split("/").reverse().join("-");
+
+        if (
+            !dataValidaCompra(inicio) ||
+            !dataValidaCompra(fim) ||
+            inicio < hoje ||
+            fim < inicio
+        ) { 
             return res.send({
                 ok: false,
                 msg: "Informe datas válidas."
@@ -1492,10 +1501,11 @@ class adminController {
                 }
             }
 
-            if (!lote || lote.DATA_VENC_LOTE < inicio) {
+            if (!lote || lote.DATA_VENC_LOTE < inicio ||
+                lote.DATA_VENC_LOTE < fim) {
                 return res.send({
                     ok: false,
-                    msg: "Um dos lotes está indisponível."
+                    msg: "A promoção não pode ultrapassar a validade de nenhum dos lotes selecionados."
                 });
             }
 

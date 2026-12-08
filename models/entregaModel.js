@@ -91,6 +91,7 @@ class EntregaModel {
             WHERE P.COD_PED = ?
                 AND P.STATUS_PED = 'Pendente'
                 AND EN.COD_END = ?
+                AND ? >= CURDATE()
                 AND NOT EXISTS (
                     SELECT 1
                     FROM ENTREGA E
@@ -98,7 +99,7 @@ class EntregaModel {
                 )
         `;
 
-        let valores = [data, idPedido, idEndereco];
+        let valores = [data, idPedido, idEndereco, data];
 
         return await db.ExecutaComandoNonQuery(sql, valores);
     }

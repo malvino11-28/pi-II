@@ -91,6 +91,11 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
 
+        if (!document.querySelector("#dataEntrega").checkValidity()) {
+            alert("Informe uma data de entrega válida.");
+            return;
+        }
+
         if (!confirm("Deseja cadastrar a entrega neste endereço?")) {
             return;
         }

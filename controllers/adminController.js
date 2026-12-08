@@ -848,6 +848,17 @@ class adminController {
             });
         }
 
+        let hoje = new Date().toLocaleDateString("pt-BR", {
+            timeZone: "America/Sao_Paulo"
+        }).split("/").reverse().join("-");
+
+        if (!dataValidaCompra(data) || data < hoje) {
+            return res.send({
+                ok: false,
+                msg: "A data da entrega não pode ser anterior à data atual."
+            });
+        }
+
         let entregaModel = new EntregaModel();
 
         let result = await entregaModel.definirEntregaPedido(id, idEndereco, data);

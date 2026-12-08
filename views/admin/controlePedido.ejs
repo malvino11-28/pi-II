@@ -155,6 +155,8 @@
                     type="date"
                     id="dataEntrega"
                     class="form-control mb-3"
+                    min="<%= new Date().toLocaleDateString('pt-BR', {timeZone: 'America/Sao_Paulo'}).split('/').reverse().join('-') %>"
+                    required
                 >
 
                 <button

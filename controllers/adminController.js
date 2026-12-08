@@ -738,16 +738,6 @@ class adminController {
                 permitido = true;
             }
         } else if (pedido.STATUS_PED === "Preparado") {
-            let entregaModel = new EntregaModel();
-            let entrega = await entregaModel.obterEntregaPedido(id);
-
-            if (entrega && entrega.DATA_AGENDADA === "9999-12-31") {
-                return res.send({
-                    ok: false,
-                    msg: "Defina a data da entrega antes de concluir a preparação."
-                });
-            }
-
             if (
                 novoStatus === "Retirado" ||
                 novoStatus === "Saiu para entrega" ||
@@ -767,6 +757,16 @@ class adminController {
         let result = false;
 
         if (novoStatus == "Preparado") {
+            let entregaModel = new EntregaModel();
+            let entrega = await entregaModel.obterEntregaPedido(id);
+
+            if (entrega && entrega.DATA_AGENDADA === "9999-12-31") {
+                return res.send({
+                    ok: false,
+                    msg: "Defina a data da entrega antes de concluir a preparação."
+                });
+            }
+
             let itemPedidoModel = new ItemPedidoModel();
             let itens = await itemPedidoModel.listarItensAdmin(id);
             let conferidos = req.body.conferidos;

@@ -139,6 +139,7 @@ class clienteController {
         assinatura = new AssinaturaModel(
             codPessoa,
             plano.COD_PLANO,
+            null,
             'Ativa',
             dataVencimento
         );

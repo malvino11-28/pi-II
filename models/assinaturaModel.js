@@ -145,7 +145,7 @@ class AssinaturaModel { // cod_ass
 
         if (linhas.length > 0) {
             let linha = linhas[0];
-            let assinatura = new AssinaturaModel(linha["COD_PESSOA"], linha["COD_PLANO"], linha["STATUS_ASS"], linha["VENC_ASS"]);
+            let assinatura = new AssinaturaModel(linha["COD_PESSOA"], linha["COD_PLANO"], linha["COD_ASS"], linha["STATUS_ASS"], linha["VENC_ASS"]);
 
             return assinatura;
         }

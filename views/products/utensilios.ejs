@@ -29,12 +29,19 @@
                 </div>
 
                 <div class="col-lg-6 col-md-8 col-12 mb-3 mb-lg-0">
-                    <div class="search-box">
-                        <input type="text" class="form-control search-input" placeholder="Buscar carnes, utensílios e mais...">
-                        <button class="search-btn">
+                    <form class="search-box" method="GET" action="/produtos">
+                        <input
+                            type="search"
+                            name="busca"
+                            class="form-control search-input"
+                            placeholder="Buscar carnes, utensílios e mais..."
+                        >
+
+                        <button type="submit" class="search-btn">
                             <i class="bi bi-search"></i>
                         </button>
-                    </div>
+
+                    </form>
                 </div>
 
                 <div class="col-lg-3 col-md-4 col-12 text-center text-lg-end">
@@ -70,10 +77,10 @@
                             <i class="bi bi-grid-fill"></i> Carnes
                         </a>
                         <ul class="dropdown-menu">
-                            <li><a class="dropdown-item" href="#">Carnes Bovinas</a></li>
-                            <li><a class="dropdown-item" href="#">Carnes Suínas</a></li>
-                            <li><a class="dropdown-item" href="#">Aves</a></li>
-                            <li><a class="dropdown-item" href="#">Peixes</a></li>
+                            <li><a class="dropdown-item" href="/produtos?busca=Bovinas">Carnes Bovinas</a></li>
+                            <li><a class="dropdown-item" href="/produtos?busca=Suínas">Carnes Suínas</a></li>
+                            <li><a class="dropdown-item" href="/produtos?busca=Aves">Aves</a></li>
+                            <li><a class="dropdown-item" href="/produtos?busca=Peixes">Peixes</a></li>
                             <li><hr class="dropdown-divider"></li>
                             <li><a class="dropdown-item" href="/produtos">Todos os Produtos</a></li>
                         </ul>
@@ -119,7 +126,7 @@
                 Acessórios e utensílios premium para deixar seu churrasco completo
             </p>
 
-            <%- include('partials/listaProdutos') %>
+            <%- include('./partials/listaProdutos') %>
         </div>
     </section>
 

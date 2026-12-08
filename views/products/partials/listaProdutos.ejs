@@ -1,0 +1,23 @@
+<div class="row gy-4">
+
+    <% if (lista.length === 0) { %>
+        <div class="col-12 text-center py-5">
+            <i class="bi bi-search fs-1"></i>
+
+            <h5 class="mt-3">
+                Nenhum produto encontrado.
+            </h5>
+
+            <a href="/produtos">
+                Ver todos os produtos
+            </a>
+        </div>
+    <% } %>
+
+    <% for (let i = 0; i < lista.length; i++) { %>
+        <%- include('./cardProduto.ejs', {
+            item: lista[i]
+        }) %>
+    <% } %>
+
+</div>

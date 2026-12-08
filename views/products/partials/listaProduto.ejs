@@ -1,0 +1,66 @@
+<form method="GET" action="<%= rotaCatalogo %>" class="mb-4">
+    <div class="row g-3 align-items-end">
+
+        <div class="col-md-5">
+            <label class="form-label" for="buscaCatalogo">
+                Buscar produto
+            </label>
+
+            <input
+                type="search"
+                id="buscaCatalogo"
+                name="busca"
+                class="form-control"
+                value="<%= busca %>"
+                placeholder="Nome do produto"
+            >
+        </div>
+
+        <div class="col-md-4">
+            <label class="form-label" for="categoriaCatalogo">
+                Categoria
+            </label>
+
+            <select
+                id="categoriaCatalogo"
+                name="categoria"
+                class="form-select"
+            >
+                <option value="">Todas as categorias</option>
+
+                <% for (let i = 0; i < categorias.length; i++) { %>
+                    <option
+                        value="<%= categorias[i].COD_CAT %>"
+                        <%= categoriaSelecionada == categorias[i].COD_CAT
+                            ? 'selected' : '' %>>
+                        <%= categorias[i].NOME_CAT %>
+                    </option>
+                <% } %>
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-dark w-100">
+                <i class="bi bi-search"></i>
+                Filtrar
+            </button>
+        </div>
+
+    </div>
+</form>
+
+<div class="row gy-4">
+
+    <% if (lista.length === 0) { %>
+        <div class="col-12 text-center py-5">
+            <i class="bi bi-search fs-1"></i>
+            <h5 class="mt-3">Nenhum produto encontrado.</h5>
+            <a href="/produtos">Ver todos os produtos</a>
+        </div>
+    <% } %>
+
+    <% for (let i = 0; i < lista.length; i++) { %>
+        <%- include('cardProduto', { item: lista[i] }) %>
+    <% } %>
+
+</div>

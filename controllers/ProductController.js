@@ -3,23 +3,89 @@ const ProdutoModel = require("../models/produtoModel");
 const CategoriaModel = require("../models/categoriaModel");
 const MarcaModel = require("../models/marcaModel");
 const InformacoesNutricionaisModel = require("../models/informacoesNutricionaisModel");
+const carregarCatalogo = require("../utils/catalogo");
+
+async function renderizarCatalogo(req, res, view, tipo) {
+    let catalogo = await carregarCatalogo();
+
+    let categoria = Number(req.query.categoria || 0);
+    let busca = String(req.query.busca || "").trim().toLowerCase();
+
+    let lista = [];
+
+    for (let i = 0; i < catalogo.lista.length; i++) {
+        let item = catalogo.lista[i];
+        let produto = item.produto;
+
+        let nomeCategoria = item.categoria.toLowerCase();
+
+        let utensilio =
+            /utens[ií]lio|acess[oó]rio|faca|talher|grelha|espeto|copo|ta[çc]a|t[aá]bua/.test(nomeCategoria);
+
+        let churrasqueira =
+            utensilio ||
+            /churrasc|carv[aã]o|acendedor/.test(nomeCategoria);
+
+        if (tipo === "churrasqueira" && !churrasqueira) {
+            continue;
+        }
+
+        if (tipo === "utensilios" && !utensilio) {
+            continue;
+        }
+
+        if (tipo === "ofertas" && item.precoPromocional === null) {
+            continue;
+        }
+
+        if (categoria > 0 && produto.COD_CAT != categoria) {
+            continue;
+        }
+
+        if (
+            busca !== "" &&
+            !produto.NOME_PROD.toLowerCase().includes(busca) &&
+            !nomeCategoria.includes(busca)
+        ) {
+            continue;
+        }
+
+        lista.push(item);
+    }
+
+    return res.render(view, {
+        lista: lista,
+        categorias: catalogo.categorias,
+        categoriaSelecionada: categoria,
+        busca: busca,
+        rotaCatalogo: req.path
+    });
+}
 
 class productController {
 
-  rotaProdutos(req, res) {
-    res.render("products/produtos");
+  async rotaProdutos(req, res) {
+      return renderizarCatalogo(
+          req, res, "products/produtos", "todos"
+      );
   }
 
-  rotaChurrasqueira(req, res) {
-    res.render("products/churrasqueira");
+  async rotaChurrasqueira(req, res) {
+      return renderizarCatalogo(
+          req, res, "products/churrasqueira", "churrasqueira"
+      );
   }
 
-  rotaUtensilios(req, res) {
-    res.render("products/utensilios");
+  async rotaUtensilios(req, res) {
+      return renderizarCatalogo(
+          req, res, "products/utensilios", "utensilios"
+      );
   }
 
-  rotaOfertas(req, res) {
-    res.render("products/ofertas");
+  async rotaOfertas(req, res) {
+      return renderizarCatalogo(
+          req, res, "products/ofertas", "ofertas"
+      );
   }
 
   async rotaDetalhesProduto(req, res) {

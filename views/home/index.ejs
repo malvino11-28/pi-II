@@ -125,7 +125,7 @@
                 <img src="https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=1200&h=500&fit=crop" alt="Banner 2">
                 <div class="carousel-caption">
                     <h3>Promoção Especial de Churrasco</h3>
-                    <p>Até 30% OFF em cortes selecionados</p>
+                    <p>Confira nossas promoções!</p>
                 </div>
             </div>
             <div class="carousel-item">
@@ -165,8 +165,8 @@
                 <div class="col-lg-3 col-md-6 col-12">
                     <div class="benefit-item">
                         <i class="bi bi-credit-card benefit-icon"></i>
-                        <div class="benefit-title">Parcelamento Facilitado</div>
-                        <div class="benefit-text">Parcele em até 5x sem juros no cartão</div>
+                        <div class="benefit-title">Facilidade de Pagamento</div>
+                        <div class="benefit-text">Pague com PIX, cartão ou dinheiro</div>
                     </div>
                 </div>
                 <div class="col-lg-3 col-md-6 col-12">
@@ -182,174 +182,139 @@
 
     <section class="categories-section">
         <div class="container">
+
             <h2 class="section-title">CATEGORIAS</h2>
-            <p class="section-subtitle">Explore nossos produtos selecionados especialmente para você</p>
-            
+
+            <p class="section-subtitle">
+                Explore nossos produtos por categoria
+            </p>
+
             <div class="row">
-                <div class="col-lg-4 col-md-6 col-12">
-                    <div class="category-card" style="background-image: url('https://emporiocasaporto.com.br/wp-content/uploads/2019/05/temperos-especiarias-diferentes-1024x683.jpg');">
-                        <div class="category-overlay">
-                            <div class="category-name">Temperos & Especiarias</div>
-                            <button class="category-btn">Confira</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-4 col-md-6 col-12">
-                    <div class="category-card" style="background-image: url('https://images.unsplash.com/photo-1569529465841-dfecdab7503b?w=600&h=400&fit=crop');">
-                        <div class="category-overlay">
-                            <div class="category-name">Bebidas Premium</div>
-                            <button class="category-btn">Confira</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-4 col-md-6 col-12">
-                    <div class="category-card" style="background-image: url('https://73035.cdn.simplo7.net/static/73035/sku/13690449099.jpg');">
-                        <div class="category-overlay">
-                            <div class="category-name">Acessórios para Churrasco</div>
-                            <button class="category-btn">Confira</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-4 col-md-6 col-12">
-                    <div class="category-card" style="background-image: url('https://simonaggio.com.br/wp-content/uploads/2024/03/1.-1400x800px-Banner-Final-1-1.jpg');">
-                        <div class="category-overlay">
-                            <div class="category-name">Grelhas & Espetos</div>
-                            <button class="category-btn">Confira</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-4 col-md-6 col-12">
-                    <div class="category-card" style="background-image: url('https://images.ctfassets.net/6zncp07wiqyq/E1y1dRAqrhamiGuk8vtDI/4c275bb14b844fff05fc2faae2595ea8/media_kotfdq0c_trainig_onlinetrainingandelearning_bartenderskillsandtechniques_essentialbar_cups1.jpg');">
-                        <div class="category-overlay">
-                            <div class="category-name">Taças & Copos</div>
-                            <button class="category-btn">Confira</button>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-lg-4 col-md-6 col-12">
-                    <div class="category-card" style="background-image: url('https://us.123rf.com/450wm/rommalik/rommalik1511/rommalik151100112/48127111-close-up-de-madeira-em-chamas-e-carv%C3%A3o.jpg?ver=6');">
-                        <div class="category-overlay">
-                            <div class="category-name">Carvão & Acendedores</div>
-                            <button class="category-btn">Confira</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
 
-    <section class="products-section">
-        <div class="container">
-            <h2 class="section-title">PRODUTOS EM DESTAQUES</h2>
-            <p class="section-subtitle">Os produtos mais procurados pelos nossos clientes</p>
-            
-            <div id="destaquesCarousel" class="carousel slide" data-bs-ride="carousel">
-                <div class="carousel-inner">
-                    <div class="carousel-item active">
-                        <div class="row">
-                            <% for (let i = 0; i<lista.length; i++) { %>
-                                <div class="col-lg-3 col-md-6 col-12">
-                                    
-                                    <div class="product-card">
-                                        <span class="product-badge">DESTAQUE</span>
-                                        <div class="image-container">
-                                        <img src="<%= lista[i].IMAGEM_PROD %>" alt="<%= lista[i].NOME_PROD %>" class="product-image">
-                                        </div>
-                                        <div class="product-name"><%= lista[i].NOME_PROD %></div>
-                                        <div class="product-price">R$ <%= formatarValor(lista[i].VALOR_UNI_PROD) %></div>
-                                        <div class="product-installment">ou 2x de R$ <%= formatarValor(lista[i].VALOR_UNI_PROD / 2) %></div>
-                                        <a href="/produtos/<%= lista[i].COD_PROD %>" class="product-btn">
-                                            <i class="bi bi-cart-plus"></i> Ver Mais
-                                        </a>
-                                    </div>
+                <% for (let i = 0; i < categorias.length; i++) { %>
+
+                    <div class="col-lg-4 col-md-6 col-12">
+                        <div
+                            class="category-card"
+                            style="background-image: url('<%= categorias[i].imagem || '/imgs/sem-foto.jpg' %>');"
+                        >
+                            <div class="category-overlay">
+
+                                <div class="category-name">
+                                    <%= categorias[i].NOME_CAT %>
                                 </div>
-                                <% } %>
+
+                                <a
+                                    href="/produtos?categoria=<%= categorias[i].COD_CAT %>"
+                                    class="category-btn text-decoration-none"
+                                >
+                                    Confira
+                                </a>
+
                             </div>
                         </div>
                     </div>
-                <button class="carousel-control-prev" type="button" data-bs-target="#destaquesCarousel" data-bs-slide="prev" style="width: 5%;">
-                    <span class="carousel-control-prev-icon"></span>
-                </button>
-                <button class="carousel-control-next" type="button" data-bs-target="#destaquesCarousel" data-bs-slide="next" style="width: 5%;">
-                    <span class="carousel-control-next-icon"></span>
-                </button>
+
+                <% } %>
+
+                <% if (categorias.length === 0) { %>
+                    <p class="text-center">
+                        Nenhuma categoria cadastrada.
+                    </p>
+                <% } %>
+
             </div>
+
         </div>
     </section>
 
     <section class="products-section">
         <div class="container">
+
+            <h2 class="section-title">PRODUTOS EM DESTAQUE</h2>
+
+            <p class="section-subtitle">
+                Conheça nossos produtos disponíveis
+            </p>
+
+            <div class="row">
+                <% for (let i = 0; i < destaques.length; i++) { %>
+                    <%- include('../products/partials/cardProduto', {
+                        item: destaques[i]
+                    }) %>
+                <% } %>
+
+                <% if (destaques.length === 0) { %>
+                    <p class="text-center">
+                        Nenhum produto disponível no momento.
+                    </p>
+                <% } %>
+            </div>
+
+            <div class="text-center mt-3">
+                <a href="/produtos" class="btn btn-dark">
+                    Ver todos os produtos
+                </a>
+            </div>
+
+        </div>
+    </section>
+
+    <section class="products-section">
+        <div class="container">
+
             <h2 class="section-title">LANÇAMENTOS</h2>
-            <p class="section-subtitle">Confira as novidades que acabaram de chegar</p>
-            
-            <div id="lancamentosCarousel" class="carousel slide" data-bs-ride="carousel">
-                <div class="carousel-inner">
-                    <div class="carousel-item active">
-                        <div class="row">
-                            <% for (let i = 0; i<lista.length; i++) { %>
-                            <div class="col-lg-3 col-md-6 col-12">
-                                <div class="product-card">
-                                    <span class="product-badge" style="background-color: #440a0a;">NOVO</span>
-                                    <div class="image-container">
-                                        <img src="<%= lista[i].IMAGEM_PROD %>" alt="<%= lista[i].NOME_PROD %>" class="product-image">
-                                    </div>
-                                    <div class="product-name"><%= lista[i].NOME_PROD %></div>
-                                    <div class="product-price">R$ <%= formatarValor(lista[i].VALOR_UNI_PROD) %></div>
-                                    <div class="product-installment">ou 5x de R$ <%= formatarValor(lista[i].VALOR_UNI_PROD / 5) %></div>
-                                    <a href="/produtos/<%= lista[i].COD_PROD %>" class="product-btn">
-                                        <i class="bi bi-cart-plus"></i> Ver Mais
-                                    </a>
-                                </div>
-                            </div>
-                            <% } %>
-                        </div>
-                    </div>
-                </div>
-                <button class="carousel-control-prev" type="button" data-bs-target="#lancamentosCarousel" data-bs-slide="prev" style="width: 5%;">
-                    <span class="carousel-control-prev-icon"></span>
-                </button>
-                <button class="carousel-control-next" type="button" data-bs-target="#lancamentosCarousel" data-bs-slide="next" style="width: 5%;">
-                    <span class="carousel-control-next-icon"></span>
-                </button>
+
+            <p class="section-subtitle">
+                Confira os produtos cadastrados recentemente
+            </p>
+
+            <div class="row">
+                <% for (let i = 0; i < lancamentos.length; i++) { %>
+                    <%- include('../products/partials/cardProduto', {
+                        item: lancamentos[i]
+                    }) %>
+                <% } %>
+
+                <% if (lancamentos.length === 0) { %>
+                    <p class="text-center">
+                        Nenhum lançamento disponível.
+                    </p>
+                <% } %>
             </div>
+
         </div>
     </section>
 
     <section class="products-section" style="border: 0;">
         <div class="container">
+
             <h2 class="section-title">PROMOÇÕES IMPERDÍVEIS</h2>
-            <p class="section-subtitle">Aproveite os melhores preços com descontos especiais</p>
-            
-            <div id="promocoesCarousel" class="carousel slide" data-bs-ride="carousel">
-                <div class="carousel-inner">
-                    <div class="carousel-item active">
-                        <div class="row">
-                            <% for (let i = 0; i<lista.length;i++) { %>
-                            <div class="col-lg-3 col-md-6 col-12">
-                                <div class="product-card">
-                                    <span class="product-badge" style="background-color: #dc3545;">-30%</span>
-                                    <div class="image-container">
-                                        <img src="<%= lista[i].IMAGEM_PROD %>" alt="<%= lista[i].NOME_PROD %>" class="product-image">
-                                    </div>
-                                    <div class="product-name"><%= lista[i].NOME_PROD %></div>
-                                    <div class="product-price"> R$ <%= formatarValor((lista[i].VALOR_UNI_PROD / 100) * 30) %></div>
-                                    <div class="product-installment"><s> R$ <%= formatarValor(lista[i].VALOR_UNI_PROD) %> </s></div>
-                                    <a href="/produtos/<%= lista[i].COD_PROD %>" class="product-btn">
-                                        <i class="bi bi-cart-plus"></i> Ver Mais
-                                    </a>
-                                </div>
-                            </div>
-                            <% } %>
-                        </div>
-                    </div>
-                </div>
-                <button class="carousel-control-prev" type="button" data-bs-target="#promocoesCarousel" data-bs-slide="prev" style="width: 5%;">
-                    <span class="carousel-control-prev-icon"></span>
-                </button>
-                <button class="carousel-control-next" type="button" data-bs-target="#promocoesCarousel" data-bs-slide="next" style="width: 5%;">
-                    <span class="carousel-control-next-icon"></span>
-                </button>
+
+            <p class="section-subtitle">
+                Aproveite nossas ofertas vigentes
+            </p>
+
+            <div class="row">
+                <% for (let i = 0; i < promocoes.length; i++) { %>
+                    <%- include('../products/partials/cardProduto', {
+                        item: promocoes[i]
+                    }) %>
+                <% } %>
+
+                <% if (promocoes.length === 0) { %>
+                    <p class="text-center">
+                        Nenhuma promoção disponível no momento.
+                    </p>
+                <% } %>
             </div>
+
+            <div class="text-center mt-3">
+                <a href="/produtos/ofertas" class="btn btn-dark">
+                    Ver todas as ofertas
+                </a>
+            </div>
+
         </div>
     </section>
 

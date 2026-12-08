@@ -43,7 +43,7 @@ class LoteModel {
             WHERE COD_PROD = ?
                 AND EST_LOTE > 0
                 AND DATA_VENC_LOTE >= CURDATE()
-            ORDER BY DATA_VENC_LOTE ASC
+            ORDER BY DATA_VENC_LOTE ASC, COD_LOTE ASC
         `;
 
         let values = [idProduto];

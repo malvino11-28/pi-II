@@ -1,0 +1,55 @@
+<div class="col-lg-3 col-md-6 col-12 mb-4">
+    <div class="product-card">
+
+        <% if (!item.disponivel) { %>
+            <span class="product-badge bg-secondary">
+                INDISPONÍVEL
+            </span>
+        <% } else if (item.precoPromocional !== null) { %>
+            <span class="product-badge bg-danger">
+                OFERTA
+            </span>
+        <% } %>
+
+        <div class="image-container">
+            <img
+                src="<%= item.produto.IMAGEM_PROD || '/imgs/sem-foto.jpg' %>"
+                alt="<%= item.produto.NOME_PROD %>"
+                class="product-image"
+            >
+        </div>
+
+        <div class="product-name">
+            <%= item.produto.NOME_PROD %>
+        </div>
+
+        <% if (item.precoPromocional !== null) { %>
+            <div class="text-muted text-decoration-line-through">
+                R$ <%= formatarValor(item.produto.VALOR_UNI_PROD) %>
+            </div>
+
+            <div class="product-price text-success">
+                R$ <%= formatarValor(item.precoPromocional) %>
+            </div>
+
+            <small class="text-success">
+                Sujeito ao saldo promocional
+            </small>
+        <% } else { %>
+            <div class="product-price">
+                R$ <%= formatarValor(item.produto.VALOR_UNI_PROD) %>
+            </div>
+        <% } %>
+
+        <div class="product-installment">
+            Preço por <%= item.produto.UNI_MEDIDA_PROD %>
+        </div>
+
+        <a href="/produtos/<%= item.produto.COD_PROD %>"
+            class="product-btn">
+            <i class="bi bi-cart-plus"></i>
+            Ver Mais
+        </a>
+
+    </div>
+</div>

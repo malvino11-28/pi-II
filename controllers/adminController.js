@@ -1042,7 +1042,7 @@ class adminController {
             qtd,
             null,
             null,
-            tudo
+            qtd === Number(lote.EST_LOTE)
         );
 
         if (!estoqueAtualizado) {

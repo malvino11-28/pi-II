@@ -134,9 +134,31 @@ class LoteModel {
                 quantidade,
                 quantidade
             ];
+            
             if (tudo) {
-                sql += " AND L.EST_LOTE = ?";
-                values.push(quantidade);
+                sql = `
+                    UPDATE LOTE L
+                    INNER JOIN PRODUTO P
+                        ON P.COD_PROD = L.COD_PROD
+                    LEFT JOIN ITEM_PROMO I
+                        ON I.COD_LOTE = L.COD_LOTE
+                        AND I.COD_PROD = L.COD_PROD
+                    SET L.EST_LOTE = 0,
+                        P.QTD_PROD = P.QTD_PROD - ?,
+                        I.QTD_PROMO = 0
+                    WHERE L.COD_LOTE = ?
+                        AND L.EST_LOTE = ?
+                        AND P.QTD_PROD >= ?
+                        AND ? > 0
+                `;
+
+                values = [
+                    quantidade,
+                    idLote,
+                    quantidade,
+                    quantidade,
+                    quantidade
+                ];
             }
         }
 

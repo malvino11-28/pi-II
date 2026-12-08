@@ -58,7 +58,7 @@
 
             <p>
                 <strong>Vencimento:</strong>
-                <%= lotes[i].DATA_VENC_LOTE === '9999-09-09' ? 'Indeterminada' : formatarData(lotes[i].DATA_VENC_LOTE) %>
+                <%= lote.DATA_VENC_LOTE === '9999-09-09' ? 'Indeterminada' : formatarData(lote.DATA_VENC_LOTE) %>
 
                 <% if (lote.VENCIDO == 1) { %>
                     <span class="badge bg-danger">Vencido</span>
@@ -108,17 +108,19 @@
                     data-id="<%= lote.COD_LOTE %>">
                     Confirmar descarte
                 </button>
+
+                <button
+                    type="button"
+                    id="btnDescartarTudo"
+                    class="btn btn-outline-danger"
+                    data-id="<%= lote.COD_LOTE %>">
+                    <i class="bi bi-trash"></i>
+                    Descartar todo o lote
+                </button>
             <% } else { %>
                 <p>Este lote não possui saldo disponível para descarte.</p>
             <% } %>
-            <button
-                type="button"
-                id="btnDescartarTudo"
-                class="btn btn-outline-danger"
-                data-id="<%= lote.COD_LOTE %>">
-                <i class="bi bi-trash"></i>
-                Descartar todo o lote
-            </button>
+            
         </div>
 
         <div class="table-card">

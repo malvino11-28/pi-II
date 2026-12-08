@@ -123,7 +123,18 @@
               <i class="bi bi-upc-scan"></i>
               Número do Lote *
             </label>
-            <input type="text" class="form-control"id="numLote" maxlength="50" placeholder="LT-001">
+            <input
+              type="text"
+              class="form-control"
+              id="numLote"
+              maxlength="50"
+              placeholder="LT-001"
+              required
+          >
+
+          <div class="invalid-feedback">
+              Informe um número de lote de até 50 caracteres.
+          </div>
           </div>
         </div>
 
@@ -133,23 +144,61 @@
               for="dataFabLote"
               class="form-label">
               <i class="bi bi-calendar-event"></i>
-              Data de Fabricação
+              Data de Fabricação *
             </label>
-            <input type="date" class="form-control" id="dataFabLote">
+            <input
+                type="date"
+                class="form-control"
+                id="dataFabLote"
+                min="1000-01-01"
+                max="<%= new Date().toLocaleDateString('pt-BR', {timeZone: 'America/Sao_Paulo'}).split('/').reverse().join('-') %>"
+                required
+            >
+
+            <div class="invalid-feedback">
+                Informe uma data de fabricação válida e não futura.
+            </div>
           </div>
           <div class="col-md-4 mb-3">
             <label for="dataVencLote" class="form-label">
               <i class="bi bi-calendar-x"></i>
-              Data de Vencimento *
+              Data de Vencimento 
             </label>
-            <input type="date" class="form-control" id="dataVencLote">
+            <input
+                type="date"
+                class="form-control"
+                id="dataVencLote"
+                min="1000-01-01"
+                max="9999-12-31"
+            >
+
+            <small class="form-text text-muted">
+                Deixe em branco caso o produto não possua validade.
+            </small>
+
+            <div class="invalid-feedback">
+                A validade deve ser posterior à fabricação.
+            </div>
           </div>
           <div class="col-md-4 mb-3">
             <label for="estLote" class="form-label">
               <i class="bi bi-boxes"></i>
               Estoque do Lote *
             </label>
-            <input type="number" class="form-control" id="estLote" placeholder="0">
+            <input
+                type="number"
+                class="form-control"
+                id="estLote"
+                min="0"
+                max="99999999.99"
+                step="<%= produto.UNI_MEDIDA_PROD === 'UN' ? 1 : 0.01 %>"
+                placeholder="0"
+                required
+            >
+
+            <div class="invalid-feedback">
+                Informe uma quantidade de estoque válida.
+            </div>
           </div>
         </div>
 
@@ -203,7 +252,7 @@
                     <%= formatarData(lotes[i].DATA_FAB_LOTE)%>
                   </td>
                   <td>
-                    <%= formatarData(lotes[i].DATA_VENC_LOTE) %>
+                    <%= lotes[i].DATA_VENC_LOTE === '9999-09-09' ? 'Indeterminada' : formatarData(lotes[i].DATA_VENC_LOTE) %>
                   </td>
                   <td>
                     <%= lotes[i].EST_LOTE %>

@@ -147,7 +147,10 @@ class LoteModel {
 
     async obterLoteId(id) {
         let sql = `
-            SELECT *,
+            SELECT COD_LOTE, COD_PROD, NUM_LOTE,
+                DATE_FORMAT(DATA_FAB_LOTE, '%Y-%m-%d') AS DATA_FAB_LOTE,
+                DATE_FORMAT(DATA_VENC_LOTE, '%Y-%m-%d') AS DATA_VENC_LOTE,
+                EST_LOTE,
                 DATA_VENC_LOTE < CURDATE() AS VENCIDO
             FROM LOTE
             WHERE COD_LOTE = ?
@@ -218,7 +221,14 @@ class LoteModel {
     }
 
     async listarLoteProduto(idProduto) {
-        let sql = "SELECT * FROM LOTE WHERE COD_PROD = ?";
+        let sql = `
+            SELECT COD_LOTE, COD_PROD, NUM_LOTE,
+                DATE_FORMAT(DATA_FAB_LOTE, '%Y-%m-%d') AS DATA_FAB_LOTE,
+                DATE_FORMAT(DATA_VENC_LOTE, '%Y-%m-%d') AS DATA_VENC_LOTE,
+                EST_LOTE
+            FROM LOTE
+            WHERE COD_PROD = ?
+        `;
         let values = [idProduto];
 
         let result = await db.ExecutaComando(sql, values);

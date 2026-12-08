@@ -137,7 +137,7 @@
 
                     <td><%= lista[i].ESTOQUE_TOTAL %></td>
                     <td><%= lista[i].ESTOQUE_DISPONIVEL %></td>
-                    <td><%= lista[i].VALIDADE || '-' %></td>
+                    <td> <%= lista[i].VALIDADE === '09/09/9999' ? 'Indeterminada' : lista[i].VALIDADE || '-' %> </td>
                     <td><%= lista[i].QTD_PEDIDA %></td>
                 </tr>
             <% } %>

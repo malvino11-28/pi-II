@@ -105,30 +105,61 @@
               <i class="bi bi-upc-scan"></i>
               Número do Lote *
             </label>
-            <input type="text" class="form-control" id="numLote" maxlength="50" value="<%= lote.NUM_LOTE %>">
+            <input
+                type="text"
+                class="form-control"
+                id="numLote"
+                maxlength="50"
+                value="<%= lote.NUM_LOTE %>"
+                required
+            >
           </div>
         </div>
         <div class="row">
           <div class="col-md-4 mb-3">
             <label for="dataFabLote" class="form-label">
               <i class="bi bi-calendar-event"></i>
-              Data de Fabricação
+              Data de Fabricação *
             </label>
-            <input type="date" class="form-control" id="dataFabLote" value="<%=lote.DATA_FAB_LOTE%>">
+            <input
+              type="date"
+              class="form-control"
+              id="dataFabLote"
+              min="1000-01-01"
+              max="<%= new Date().toLocaleDateString('pt-BR', {timeZone: 'America/Sao_Paulo'}).split('/').reverse().join('-') %>"
+              value="<%= lote.DATA_FAB_LOTE || '' %>"
+              required
+            >
           </div>
           <div class="col-md-4 mb-3">
             <label for="dataVencLote" class="form-label">
               <i class="bi bi-calendar-x"></i>
-              Data de Vencimento *
+              Data de Vencimento 
           </label>
-            <input type="date" class="form-control" id="dataVencLote" value="<%=lote.DATA_VENC_LOTE%>">
+            <input
+              type="date"
+              class="form-control"
+              id="dataVencLote"
+              min="1000-01-01"
+              max="9999-12-31"
+              value="<%= lote.DATA_VENC_LOTE === '9999-09-09' ? '' : lote.DATA_VENC_LOTE %>"
+            >
           </div>
           <div class="col-md-4 mb-3">
             <label for="estLote" class="form-label">
               <i class="bi bi-boxes"></i>
               Estoque do Lote *
             </label>
-            <input type="number" class="form-control" id="estLote" value="<%= lote.EST_LOTE %>">
+            <input
+              type="number"
+              class="form-control"
+              id="estLote"
+              min="0"
+              max="99999999.99"
+              step="<%= produto.UNI_MEDIDA_PROD === 'UN' ? 1 : 0.01 %>"
+              value="<%= lote.EST_LOTE %>"
+              required
+            >
           </div>
         </div>
         <div class="row mt-3">

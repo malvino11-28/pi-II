@@ -177,7 +177,7 @@
                                     </td>
 
                                     <td><%= lotes[i].NUM_LOTE %></td>
-                                    <td><%= lotes[i].DATA_VENC_LOTE %></td>
+                                    <%= lotes[i].DATA_VENC_LOTE === '9999-09-09' ? 'Indeterminada' : formatarData(lotes[i].DATA_VENC_LOTE) %>
 
                                     <td>
                                         R$ <%= Number(lotes[i].VALOR_UNI_PROD)

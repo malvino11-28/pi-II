@@ -58,7 +58,7 @@
 
             <p>
                 <strong>Vencimento:</strong>
-                <%= formatarData(lote.DATA_VENC_LOTE) %>
+                <%= lotes[i].DATA_VENC_LOTE === '9999-09-09' ? 'Indeterminada' : formatarData(lotes[i].DATA_VENC_LOTE) %>
 
                 <% if (lote.VENCIDO == 1) { %>
                     <span class="badge bg-danger">Vencido</span>

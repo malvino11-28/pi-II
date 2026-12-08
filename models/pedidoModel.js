@@ -145,7 +145,106 @@ class PedidoModel {
         return result;
     }
 
-    async listarPedidosAdmin() {
+    async listarPedidosAdmin(filtros = null, tipoRelatorio = "pedidos") {
+        if (filtros && tipoRelatorio === "desempenho-comercial") {
+            let sql = `
+                SELECT DATE_FORMAT(P.DATA_PED, '%Y-%m') AS MES,
+                    COUNT(*) AS QTD_PEDIDOS,
+                    SUM(P.TOTAL_PED) AS TOTAL_PEDIDOS,
+                    ROUND(AVG(P.TOTAL_PED), 2) AS TICKET_MEDIO
+                FROM PEDIDO P
+                WHERE P.STATUS_PED <> 'Cancelado'
+                GROUP BY MES
+                HAVING 1 = 1
+            `;
+            const valores = [];
+            if (filtros.ticketMin != null && filtros.ticketMin !== "") {
+                sql += " AND TICKET_MEDIO >= ?";
+                valores.push(filtros.ticketMin);
+            }
+            if (filtros.ticketMax != null && filtros.ticketMax !== "") {
+                sql += " AND TICKET_MEDIO <= ?";
+                valores.push(filtros.ticketMax);
+            }
+            sql += " ORDER BY MES DESC";
+            return db.ExecutaComando(sql, valores);
+        }
+
+        if (filtros && tipoRelatorio === "cancelamentos") {
+            let sql = `
+                SELECT P.COD_PED,
+                    DATE_FORMAT(P.DATA_PED, '%d/%m/%Y') AS DATA,
+                    F.NOME_PF AS CLIENTE, P.STATUS_PED, P.TOTAL_PED
+                FROM PEDIDO P
+                LEFT JOIN PESSOA_FISICA F ON F.COD_PESSOA = P.COD_PESSOA
+                WHERE P.STATUS_PED = 'Cancelado'
+            `;
+
+            let valores = [];
+
+            if (filtros.inicio) {
+                sql += " AND P.DATA_PED >= ?";
+                valores.push(filtros.inicio);
+            }
+
+            if (filtros.fim) {
+                sql += " AND P.DATA_PED <= ?";
+                valores.push(filtros.fim);
+            }
+
+            if (filtros.cliente) {
+                sql += " AND P.COD_PESSOA = ?";
+                valores.push(filtros.cliente);
+            }
+
+            sql += " ORDER BY P.DATA_PED DESC, P.COD_PED DESC";
+
+            return await db.ExecutaComando(sql, valores);
+        }
+
+        if (filtros) {
+            let sql = `
+                SELECT P.COD_PED, P.STATUS_PED, P.TOTAL_PED,
+                    DATE_FORMAT(P.DATA_PED, '%d/%m/%Y') AS DATA,
+                    F.NOME_PF AS CLIENTE,
+                    P.FORMA_REC_PED
+                FROM PEDIDO P
+                LEFT JOIN PESSOA_FISICA F ON F.COD_PESSOA = P.COD_PESSOA
+                WHERE 1 = 1
+            `;
+
+            let valores = [];
+
+            if (filtros.inicio) {
+                sql += " AND P.DATA_PED >= ?";
+                valores.push(filtros.inicio);
+            }
+
+            if (filtros.fim) {
+                sql += " AND P.DATA_PED <= ?";
+                valores.push(filtros.fim);
+            }
+
+            if (filtros.status) {
+                sql += " AND P.STATUS_PED = ?";
+                valores.push(filtros.status);
+            }
+
+            if (filtros.cliente) {
+                sql += " AND P.COD_PESSOA = ?";
+                valores.push(filtros.cliente);
+            }
+
+            if (filtros.recebimento) {
+                sql += " AND P.FORMA_REC_PED = ?";
+                valores.push(filtros.recebimento);
+            }
+
+            sql += " ORDER BY P.DATA_PED DESC, P.COD_PED DESC";
+
+            return await db.ExecutaComando(sql, valores);
+        }
+
         let sql = `
             SELECT P.COD_PED, P.COD_PESSOA, P.DATA_PED,
                 P.STATUS_PED, P.TOTAL_PED,

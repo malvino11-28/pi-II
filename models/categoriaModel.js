@@ -32,8 +32,10 @@ class CategoriaModel {
     return result;
   }
 
-  async listarCategoria() {
-    let sql = "SELECT * FROM CATEGORIA";
+  async listarCategoria(ordenarPorNome = false) {
+    let sql = ordenarPorNome
+      ? "SELECT COD_CAT, NOME_CAT FROM CATEGORIA ORDER BY NOME_CAT"
+      : "SELECT * FROM CATEGORIA";
     let db = new Database();
     let rows = await db.ExecutaComando(sql);
     let lista = [];

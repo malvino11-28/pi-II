@@ -32,8 +32,10 @@ class MarcaModel {
     return result;
   }
 
-  async listarMarcas() {
-    let sql = "SELECT * FROM MARCA;";
+  async listarMarcas(ordenarPorNome = false) {
+    let sql = ordenarPorNome
+      ? "SELECT COD_MAR, NOME_MAR FROM MARCA ORDER BY NOME_MAR"
+      : "SELECT * FROM MARCA;";
     let db = new Database();
     let linhas = await db.ExecutaComando(sql);
     let lista = [];

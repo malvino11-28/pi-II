@@ -122,9 +122,128 @@ class ProdutoModel {
       return result;
   }
 
-  async listarProdutos() {
-    let sql = "SELECT * FROM PRODUTO"
+  async listarProdutos(filtros = null, formato = null) {
     let db = new Database();
+
+    if (formato === "identificacao") {
+      return await db.ExecutaComando(`
+          SELECT COD_PROD, NOME_PROD
+          FROM PRODUTO
+          ORDER BY NOME_PROD
+      `);
+    }
+
+    if (filtros) {
+      let sql = `
+          SELECT P.COD_PROD, P.NOME_PROD, P.UNI_MEDIDA_PROD,
+              P.VALOR_UNI_PROD, M.NOME_MAR, C.NOME_CAT,
+              P.QTD_PROD AS ESTOQUE_TOTAL,
+              COALESCE(E.ESTOQUE_DISPONIVEL, 0)
+                  AS ESTOQUE_DISPONIVEL,
+              DATE_FORMAT(E.MENOR_VALIDADE, '%d/%m/%Y')
+                  AS VALIDADE,
+              COALESCE(Q.QTD_PEDIDA, 0) AS QTD_PEDIDA
+          FROM PRODUTO P
+          LEFT JOIN MARCA M ON M.COD_MAR = P.COD_MAR
+          LEFT JOIN CATEGORIA C ON C.COD_CAT = P.COD_CAT
+
+          LEFT JOIN (
+              SELECT COD_PROD,
+                  SUM(
+                      CASE
+                          WHEN DATA_VENC_LOTE >= CURDATE()
+                          THEN EST_LOTE
+                          ELSE 0
+                      END
+                  ) AS ESTOQUE_DISPONIVEL,
+                  MIN(
+                      CASE
+                          WHEN EST_LOTE > 0
+                          THEN DATA_VENC_LOTE
+                      END
+                  ) AS MENOR_VALIDADE
+              FROM LOTE
+              GROUP BY COD_PROD
+          ) E ON E.COD_PROD = P.COD_PROD
+
+          LEFT JOIN (
+              SELECT I.COD_PROD, SUM(I.QTD_PROD) AS QTD_PEDIDA
+              FROM ITEM_PEDIDO I
+              INNER JOIN PEDIDO PE ON PE.COD_PED = I.COD_PED
+              WHERE PE.STATUS_PED <> 'Cancelado'
+              GROUP BY I.COD_PROD
+          ) Q ON Q.COD_PROD = P.COD_PROD
+
+          WHERE 1 = 1
+      `;
+
+      let valores = [];
+
+      if (filtros.marca) {
+          sql += " AND P.COD_MAR = ?";
+          valores.push(filtros.marca);
+      }
+
+      if (filtros.categoria) {
+          sql += " AND P.COD_CAT = ?";
+          valores.push(filtros.categoria);
+      }
+
+      if (filtros.estoqueMin) {
+          sql += " AND COALESCE(E.ESTOQUE_DISPONIVEL, 0) >= ?";
+          valores.push(filtros.estoqueMin);
+      }
+
+      if (filtros.estoqueMax) {
+          sql += " AND COALESCE(E.ESTOQUE_DISPONIVEL, 0) <= ?";
+          valores.push(filtros.estoqueMax);
+      }
+
+      if (filtros.validade) {
+          sql += `
+              AND EXISTS (
+                  SELECT 1
+                  FROM LOTE LV
+                  WHERE LV.COD_PROD = P.COD_PROD
+                      AND LV.EST_LOTE > 0
+                      AND LV.DATA_VENC_LOTE <= ?
+              )
+          `;
+
+          valores.push(filtros.validade);
+      }
+
+      if (filtros.fornecedor) {
+          sql += `
+              AND EXISTS (
+                  SELECT 1
+                  FROM ITEM_COMPRA IC
+                  INNER JOIN COMPRA CO
+                      ON CO.COD_COMPRA = IC.COD_COMPRA
+                  WHERE IC.COD_PROD = P.COD_PROD
+                      AND CO.COD_PESSOA = ?
+              )
+          `;
+
+          valores.push(filtros.fornecedor);
+      }
+
+      if (filtros.ordem == "mais") {
+          sql += `
+              ORDER BY QTD_PEDIDA DESC, P.NOME_PROD, P.COD_PROD
+          `;
+      } else if (filtros.ordem == "menos") {
+          sql += `
+              ORDER BY QTD_PEDIDA ASC, P.NOME_PROD, P.COD_PROD
+          `;
+      } else {
+          sql += " ORDER BY P.NOME_PROD, P.COD_PROD";
+      }
+
+      return await db.ExecutaComando(sql, valores);
+    }
+
+    let sql = "SELECT * FROM PRODUTO"
     let linhas = await db.ExecutaComando(sql);
     let lista = [];
 

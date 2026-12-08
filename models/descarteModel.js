@@ -36,9 +36,63 @@ class DescarteModel { //
     return false;
 }
 
-    async listarDescartes() {
-        let sql = "SELECT * FROM DESCARTE";
+    async listarDescartes(filtros = null) {
         let db = new Database();
+
+        if (filtros) {
+            let sql = `
+                SELECT D.COD_DESC,
+                    DATE_FORMAT(D.DATA_DESC, '%d/%m/%Y') AS DATA,
+                    P.NOME_PROD, P.UNI_MEDIDA_PROD,
+                    M.NOME_MAR, C.NOME_CAT, L.NUM_LOTE,
+                    I.QTD_DESC, I.MOTIVO_DESC,
+                    F.NOME_PF AS FUNCIONARIO
+                FROM DESCARTE D
+                INNER JOIN ITEM_DESC I ON I.COD_DESC = D.COD_DESC
+                INNER JOIN PRODUTO P ON P.COD_PROD = I.COD_PROD
+                INNER JOIN LOTE L ON L.COD_LOTE = I.COD_LOTE
+                LEFT JOIN MARCA M ON M.COD_MAR = P.COD_MAR
+                LEFT JOIN CATEGORIA C ON C.COD_CAT = P.COD_CAT
+                LEFT JOIN PESSOA_FISICA F ON F.COD_PESSOA = D.COD_PESSOA
+                WHERE 1 = 1
+            `;
+
+            let valores = [];
+
+            if (filtros.inicio) {
+                sql += " AND D.DATA_DESC >= ?";
+                valores.push(filtros.inicio);
+            }
+
+            if (filtros.fim) {
+                sql += " AND D.DATA_DESC <= ?";
+                valores.push(filtros.fim);
+            }
+
+            if (filtros.marca) {
+                sql += " AND P.COD_MAR = ?";
+                valores.push(filtros.marca);
+            }
+
+            if (filtros.categoria) {
+                sql += " AND P.COD_CAT = ?";
+                valores.push(filtros.categoria);
+            }
+
+            if (filtros.produto) {
+                sql += " AND P.COD_PROD = ?";
+                valores.push(filtros.produto);
+            }
+
+            sql += `
+                ORDER BY D.DATA_DESC DESC, D.COD_DESC DESC,
+                    P.NOME_PROD, L.COD_LOTE
+            `;
+
+            return await db.ExecutaComando(sql, valores);
+        }
+
+        let sql = "SELECT * FROM DESCARTE";
         let linhas = await db.ExecutaComando(sql);
         let lista = [];
 

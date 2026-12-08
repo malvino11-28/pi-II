@@ -148,11 +148,22 @@ class PessoaFisicaModel extends PessoaModel {
         return result;
     }
 
-    async listarPF() {
+    async listarPF(somenteComPedidos = false) {
+        let banco = new Database();
+
+        if (somenteComPedidos) {
+            return await banco.ExecutaComando(`
+                SELECT COD_PESSOA, NOME_PF
+                FROM PESSOA_FISICA
+                WHERE COD_PESSOA IN (
+                    SELECT COD_PESSOA FROM PEDIDO
+                )
+                ORDER BY NOME_PF
+            `);
+        }
 
         let sql = "SELECT PF.*, CASE WHEN A.COD_PESSOA IS NULL THEN 'Pendente de plano' WHEN A.STATUS_ASS = 'Ativa' THEN 'Ativo' WHEN A.STATUS_ASS = 'Vencida' THEN 'Vencido' WHEN A.STATUS_ASS = 'Inativa' THEN 'Inativo' END AS STATUS_PLANO FROM PESSOA_FISICA PF LEFT JOIN ASSINATURA A ON PF.COD_PESSOA = A.COD_PESSOA";
 
-        let banco = new Database();
         let linhas = await banco.ExecutaComando(sql);
         let lista = [];
 
@@ -167,11 +178,34 @@ class PessoaFisicaModel extends PessoaModel {
         return lista;
     }
 
-    async listarFun() {
+    async listarFun(filtros = null) {
+        let banco = new Database();
+
+        if (filtros) {
+            let sql = `
+                SELECT MATRICULA_FUN, NOME_PF, STATUS_FUN, CARGO_FUN
+                FROM PESSOA_FISICA
+                WHERE MATRICULA_FUN IS NOT NULL AND MATRICULA_FUN <> ''
+            `;
+            const valores = [];
+            if (filtros.matricula) {
+                sql += " AND MATRICULA_FUN = ?";
+                valores.push(filtros.matricula);
+            }
+            if (filtros.status) {
+                sql += " AND STATUS_FUN = ?";
+                valores.push(filtros.status);
+            }
+            if (filtros.cargo) {
+                sql += " AND CARGO_FUN = ?";
+                valores.push(filtros.cargo);
+            }
+            sql += " ORDER BY NOME_PF, MATRICULA_FUN";
+            return banco.ExecutaComando(sql, valores);
+        }
 
         let sql = "SELECT PF.*, CASE WHEN A.COD_PESSOA IS NULL THEN 'Pendente de plano' WHEN A.STATUS_ASS = 'Ativa' THEN 'Ativo' WHEN A.STATUS_ASS = 'Vencida' THEN 'Vencido' WHEN A.STATUS_ASS = 'Inativa' THEN 'Inativo' END AS STATUS_PLANO FROM PESSOA_FISICA PF LEFT JOIN ASSINATURA A ON PF.COD_PESSOA = A.COD_PESSOA WHERE PF.MATRICULA_FUN IS NOT NULL";
 
-        let banco = new Database();
         let linhas = await banco.ExecutaComando(sql);
         let lista = [];
 

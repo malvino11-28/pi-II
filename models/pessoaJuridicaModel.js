@@ -61,10 +61,48 @@ class PessoaJuridicaModel extends PessoaModel {
         return result;
     }
 
-    async listarPJ() {
+    async listarPJ(filtros = null, formato = null) {
+        let banco = new Database();
+
+        if (formato === "identificacao") {
+            return await banco.ExecutaComando(`
+                SELECT COD_PESSOA, RAZAO_PJ
+                FROM PESSOA_JURIDICA
+                ORDER BY RAZAO_PJ
+            `);
+        }
+
+        if (filtros) {
+            let sql = `
+                SELECT F.COD_PESSOA, F.RAZAO_PJ, COUNT(C.COD_COMPRA) AS QTD_COMPRAS,
+                    COALESCE(SUM(C.VALOR_TOTAL_COMPRA), 0) AS TOTAL_COMPRAS
+                FROM PESSOA_JURIDICA F
+                LEFT JOIN COMPRA C ON C.COD_PESSOA = F.COD_PESSOA
+            `;
+            const valores = [];
+            // O período limita a contagem, inclusive para fornecedores com zero compras.
+            if (filtros.inicio) {
+                sql += " AND C.DATA_COMPRA >= ?";
+                valores.push(filtros.inicio);
+            }
+            if (filtros.fim) {
+                sql += " AND C.DATA_COMPRA < DATE_ADD(?, INTERVAL 1 DAY)";
+                valores.push(filtros.fim);
+            }
+            if (filtros.fornecedor) {
+                sql += " WHERE F.COD_PESSOA = ?";
+                valores.push(filtros.fornecedor);
+            }
+            sql += " GROUP BY F.COD_PESSOA, F.RAZAO_PJ";
+            if (filtros.quantidadeCompras != null && filtros.quantidadeCompras !== "") {
+                sql += " HAVING QTD_COMPRAS = ?";
+                valores.push(filtros.quantidadeCompras);
+            }
+            sql += " ORDER BY QTD_COMPRAS DESC, F.RAZAO_PJ, F.COD_PESSOA";
+            return banco.ExecutaComando(sql, valores);
+        }
 
         let sql = "SELECT * FROM PESSOA_JURIDICA";
-        let banco = new Database();
         let linhas = await banco.ExecutaComando(sql);
         let lista = [];
 

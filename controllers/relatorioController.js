@@ -1,6 +1,15 @@
-const RelatorioModel = require("../models/relatorioModel");
-
+const AssinaturaModel = require("../models/assinaturaModel");
+const CategoriaModel = require("../models/categoriaModel");
+const CompraModel = require("../models/compraModel");
+const DescarteModel = require("../models/descarteModel");
+const EntregaModel = require("../models/entregaModel");
+const MarcaModel = require("../models/marcaModel");
+const PedidoModel = require("../models/pedidoModel");
+const PessoaFisicaModel = require("../models/pessoaFisicaModel");
+const PessoaJuridicaModel = require("../models/pessoaJuridicaModel");
 const PlanoModel = require("../models/planoModel");
+const ProdutoModel = require("../models/produtoModel");
+const PromocaoModel = require("../models/promocaoModel");
 
 function lerFiltros(query) {
     let nomes = [
@@ -57,13 +66,12 @@ function validarTicket({ ticketMin, ticketMax }) {
 
 class RelatorioController {
     async descartes(req, res) {
-        let model = new RelatorioModel();
         let filtros = lerFiltros(req.query);
 
-        let lista = await model.listarDescartes(filtros);
-        let marcas = await model.listarMarcas();
-        let categorias = await model.listarCategorias();
-        let produtos = await model.listarNomesProdutos();
+        let lista = await new DescarteModel().listarDescartes(filtros);
+        let marcas = await new MarcaModel().listarMarcas(true);
+        let categorias = await new CategoriaModel().listarCategoria(true);
+        let produtos = await new ProdutoModel().listarProdutos(null, "identificacao");
 
         res.render("admin/relatorios/descartes", {
             lista: lista,
@@ -75,12 +83,11 @@ class RelatorioController {
     }
 
     async promocoes(req, res) {
-        let model = new RelatorioModel();
         let filtros = lerFiltros(req.query);
 
-        let lista = await model.listarPromocoes(filtros);
-        let marcas = await model.listarMarcas();
-        let categorias = await model.listarCategorias();
+        let lista = await new PromocaoModel().listarPromocoes(filtros);
+        let marcas = await new MarcaModel().listarMarcas(true);
+        let categorias = await new CategoriaModel().listarCategoria(true);
 
         res.render("admin/relatorios/promocoes", {
             lista: lista,
@@ -91,11 +98,10 @@ class RelatorioController {
     }
 
     async cancelamentos(req, res) {
-        let model = new RelatorioModel();
         let filtros = lerFiltros(req.query);
 
-        let lista = await model.listarCancelamentos(filtros);
-        let clientes = await model.listarClientes();
+        let lista = await new PedidoModel().listarPedidosAdmin(filtros, "cancelamentos");
+        let clientes = await new PessoaFisicaModel().listarPF(true);
 
         res.render("admin/relatorios/cancelamentos", {
             lista: lista,
@@ -105,11 +111,10 @@ class RelatorioController {
     }
 
     async entregas(req, res) {
-        let model = new RelatorioModel();
         let filtros = lerFiltros(req.query);
 
-        let lista = await model.listarEntregas(filtros);
-        let clientes = await model.listarClientes();
+        let lista = await new EntregaModel().listarEntregas(filtros);
+        let clientes = await new PessoaFisicaModel().listarPF(true);
 
         res.render("admin/relatorios/entregas", {
             lista: lista,
@@ -119,12 +124,11 @@ class RelatorioController {
     }
 
     async pedidos(req, res) {
-        let model = new RelatorioModel();
         let filtros = lerFiltros(req.query);
 
-        let lista = await model.listarPedidos(filtros);
-        let clientes = await model.listarClientes();
-        let recebimentos = await model.listarFormasRecebimento();
+        let lista = await new PedidoModel().listarPedidosAdmin(filtros);
+        let clientes = await new PessoaFisicaModel().listarPF(true);
+        let recebimentos = ["PIX", "Cartão", "Dinheiro"];
 
         res.render("admin/relatorios/pedidos", {
             lista: lista,
@@ -135,13 +139,12 @@ class RelatorioController {
     }
 
     async produtos(req, res) {
-        let model = new RelatorioModel();
         let filtros = lerFiltros(req.query);
 
-        let lista = await model.listarProdutos(filtros);
-        let marcas = await model.listarMarcas();
-        let categorias = await model.listarCategorias();
-        let fornecedores = await model.listarFornecedores();
+        let lista = await new ProdutoModel().listarProdutos(filtros);
+        let marcas = await new MarcaModel().listarMarcas(true);
+        let categorias = await new CategoriaModel().listarCategoria(true);
+        let fornecedores = await new PessoaJuridicaModel().listarPJ(null, "identificacao");
 
         res.render("admin/relatorios/produtos", {
             lista: lista,
@@ -153,10 +156,9 @@ class RelatorioController {
     }
 
     async socios(req, res) {
-        const model = new RelatorioModel();
         const filtros = lerFiltros(req.query);
         const erro = validarPeriodo(filtros);
-        const lista = erro ? [] : await model.listarSocios(filtros);
+        const lista = erro ? [] : await new AssinaturaModel().listarAssinaturas(filtros);
         const planos = await new PlanoModel().listarPlanos();
         res.status(erro ? 400 : 200).render("admin/relatorios/socios", {
             filtros, lista, erro, planos
@@ -164,41 +166,38 @@ class RelatorioController {
     }
 
     async desempenhoComercial(req, res) {
-        const model = new RelatorioModel();
         const filtros = lerFiltros(req.query);
         const erro = validarTicket(filtros);
-        const lista = erro ? [] : await model.listarDesempenhoComercial(filtros);
+        const lista = erro ? [] : await new PedidoModel().listarPedidosAdmin(filtros, "desempenho-comercial");
         res.status(erro ? 400 : 200).render("admin/relatorios/desempenho-comercial", {
             filtros, lista, erro
         });
     }
 
     async fornecedores(req, res) {
-        const model = new RelatorioModel();
         const filtros = lerFiltros(req.query);
         const erro = validarPeriodo(filtros) || validarQuantidade(filtros.quantidadeCompras);
-        const lista = erro ? [] : await model.listarRelatorioFornecedores(filtros);
-        const fornecedores = await model.listarFornecedores();
+        const fornecedorModel = new PessoaJuridicaModel();
+        const lista = erro ? [] : await fornecedorModel.listarPJ(filtros);
+        const fornecedores = await fornecedorModel.listarPJ(null, "identificacao");
         res.status(erro ? 400 : 200).render("admin/relatorios/fornecedores", {
             filtros, lista, erro, fornecedores
         });
     }
 
     async compras(req, res) {
-        const model = new RelatorioModel();
         const filtros = lerFiltros(req.query);
         const erro = validarPeriodo(filtros);
-        const lista = erro ? [] : await model.listarCompras(filtros);
-        const fornecedores = await model.listarFornecedores();
+        const lista = erro ? [] : await new CompraModel().listarCompras(filtros);
+        const fornecedores = await new PessoaJuridicaModel().listarPJ(null, "identificacao");
         res.status(erro ? 400 : 200).render("admin/relatorios/compras", {
             filtros, lista, erro, fornecedores
         });
     }
 
     async funcionarios(req, res) {
-        const model = new RelatorioModel();
         const filtros = lerFiltros(req.query);
-        const lista = await model.listarFuncionarios(filtros);
+        const lista = await new PessoaFisicaModel().listarFun(filtros);
         res.render("admin/relatorios/funcionarios", {
             filtros, lista
         });

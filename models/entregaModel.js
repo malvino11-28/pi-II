@@ -48,7 +48,69 @@ class EntregaModel {
         return result;
     }
 
-    async listarEntregas() {
+    async listarEntregas(filtros = null) {
+        if (filtros) {
+            let sql = `
+                SELECT E.COD_ENT, E.COD_PED, E.STATUS_ENT,
+                    CASE
+                        WHEN E.DATA_ENT = '9999-12-31'
+                            THEN 'Não agendada'
+                        ELSE DATE_FORMAT(E.DATA_ENT, '%d/%m/%Y')
+                    END AS DATA,
+                    F.NOME_PF AS CLIENTE,
+                    EN.RUA_END, EN.NUM_END, EN.BAIRRO_END,
+                    EN.CIDADE_END, EN.ESTADO_END
+                FROM ENTREGA E
+                INNER JOIN PEDIDO P ON P.COD_PED = E.COD_PED
+                LEFT JOIN PESSOA_FISICA F ON F.COD_PESSOA = P.COD_PESSOA
+                LEFT JOIN ENDERECO EN ON EN.COD_END = E.COD_END
+                WHERE 1 = 1
+            `;
+
+            let valores = [];
+
+            if (filtros.inicio || filtros.fim) {
+                sql += " AND E.DATA_ENT <> '9999-12-31'";
+            }
+
+            if (filtros.inicio) {
+                sql += " AND E.DATA_ENT >= ?";
+                valores.push(filtros.inicio);
+            }
+
+            if (filtros.fim) {
+                sql += " AND E.DATA_ENT <= ?";
+                valores.push(filtros.fim);
+            }
+
+            if (filtros.status) {
+                sql += " AND E.STATUS_ENT = ?";
+                valores.push(filtros.status);
+            }
+
+            if (filtros.cliente) {
+                sql += " AND P.COD_PESSOA = ?";
+                valores.push(filtros.cliente);
+            }
+
+            if (filtros.regiao) {
+                sql += `
+                    AND (
+                        EN.BAIRRO_END LIKE ?
+                        OR EN.CIDADE_END LIKE ?
+                        OR EN.ESTADO_END LIKE ?
+                    )
+                `;
+
+                let busca = "%" + filtros.regiao + "%";
+                valores.push(busca, busca, busca);
+            }
+
+            sql += " ORDER BY E.DATA_ENT DESC, E.COD_ENT DESC";
+
+            return await db.ExecutaComando(sql, valores);
+        }
+
         let sql = "SELECT * FROM ENTREGA";
 
         let rows = await db.ExecutaComando(sql);

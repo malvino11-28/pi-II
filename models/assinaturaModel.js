@@ -63,9 +63,49 @@ class AssinaturaModel { // cod_ass
         return result;
     }
 
-    async listarAssinaturas() {
-        let sql = "SELECT * FROM ASSINATURA";
+    async listarAssinaturas(filtros = null) {
         let banco = new Database();
+
+        if (filtros) {
+            // Uma assinatura pode vencer antes da atualização do status cadastrado.
+            const situacao = `CASE WHEN A.STATUS_ASS = 'Ativa' AND A.VENC_ASS < CURDATE()
+                                   THEN 'Vencida' ELSE A.STATUS_ASS END`;
+            let sql = `
+                SELECT A.COD_PESSOA, PF.NOME_PF, PL.NOME_PLANO, ${situacao} AS SITUACAO,
+                    DATE_FORMAT(A.VENC_ASS, '%d/%m/%Y') AS VENCIMENTO
+                FROM ASSINATURA A
+                INNER JOIN PESSOA_FISICA PF ON PF.COD_PESSOA = A.COD_PESSOA
+                INNER JOIN PLANO PL ON PL.COD_PLANO = A.COD_PLANO
+                WHERE 1 = 1
+            `;
+            const valores = [];
+            if (filtros.inicio) {
+                sql += " AND A.VENC_ASS >= ?";
+                valores.push(filtros.inicio);
+            }
+            if (filtros.fim) {
+                sql += " AND A.VENC_ASS < DATE_ADD(?, INTERVAL 1 DAY)";
+                valores.push(filtros.fim);
+            }
+            if (filtros.plano) {
+                sql += " AND A.COD_PLANO = ?";
+                valores.push(filtros.plano);
+            }
+            if (filtros.status) {
+                sql += ` AND ${situacao} = ?`;
+                valores.push(filtros.status);
+            }
+            if (filtros.ativos === "1" || filtros.proximoVencimento === "1") {
+                sql += " AND A.STATUS_ASS = 'Ativa' AND A.VENC_ASS >= CURDATE()";
+            }
+            if (filtros.proximoVencimento === "1") {
+                sql += " AND A.VENC_ASS < DATE_ADD(CURDATE(), INTERVAL 31 DAY)";
+            }
+            sql += " ORDER BY A.VENC_ASS, PF.NOME_PF, A.COD_PESSOA";
+            return banco.ExecutaComando(sql, valores);
+        }
+
+        let sql = "SELECT * FROM ASSINATURA";
         let linhas = await banco.ExecutaComando(sql);
         let lista = [];
 

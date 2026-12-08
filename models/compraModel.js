@@ -82,9 +82,35 @@ class compraModel {
         return resultado;
     }
 
-    async listarCompras() {
-        let sql = "SELECT * FROM COMPRA";
+    async listarCompras(filtros = null) {
         let banco = new Database();
+
+        if (filtros) {
+            let sql = `
+                SELECT C.COD_COMPRA, DATE_FORMAT(C.DATA_COMPRA, '%d/%m/%Y') AS DATA,
+                    F.RAZAO_PJ, C.STATUS_COMPRA, C.VALOR_TOTAL_COMPRA
+                FROM COMPRA C
+                INNER JOIN PESSOA_JURIDICA F ON F.COD_PESSOA = C.COD_PESSOA
+                WHERE 1 = 1
+            `;
+            const valores = [];
+            if (filtros.fornecedor) {
+                sql += " AND C.COD_PESSOA = ?";
+                valores.push(filtros.fornecedor);
+            }
+            if (filtros.inicio) {
+                sql += " AND C.DATA_COMPRA >= ?";
+                valores.push(filtros.inicio);
+            }
+            if (filtros.fim) {
+                sql += " AND C.DATA_COMPRA < DATE_ADD(?, INTERVAL 1 DAY)";
+                valores.push(filtros.fim);
+            }
+            sql += " ORDER BY C.DATA_COMPRA DESC, C.COD_COMPRA DESC";
+            return banco.ExecutaComando(sql, valores);
+        }
+
+        let sql = "SELECT * FROM COMPRA";
         let linhas = await banco.ExecutaComando(sql);
         let lista = [];
 

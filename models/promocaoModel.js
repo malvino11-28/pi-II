@@ -60,9 +60,82 @@ class PromocaoModel {
         return false;
     }
 
-    async listarPromocoes() {
-        let sql = "SELECT * FROM PROMOCAO";
+    async listarPromocoes(filtros = null) {
         let db = new Database();
+
+        if (filtros) {
+            let sql = `
+                SELECT PR.COD_PROMO, PR.NOME_PROMO, PR.DESCONT_PER_PROMO,
+                    DATE_FORMAT(PR.DATA_INIC_PROMO, '%d/%m/%Y') AS INICIO,
+                    DATE_FORMAT(PR.DATA_FIM_PROMO, '%d/%m/%Y') AS FIM,
+                    CASE
+                        WHEN CURDATE() < PR.DATA_INIC_PROMO THEN 'Programada'
+                        WHEN CURDATE() > PR.DATA_FIM_PROMO THEN 'Encerrada'
+                        ELSE 'Ativa'
+                    END AS SITUACAO,
+                    P.NOME_PROD, P.UNI_MEDIDA_PROD,
+                    M.NOME_MAR, C.NOME_CAT, L.NUM_LOTE, I.VALOR_PROMO, I.QTD_PROMO
+                FROM PROMOCAO PR
+                INNER JOIN ITEM_PROMO I ON I.COD_PROMO = PR.COD_PROMO
+                INNER JOIN PRODUTO P ON P.COD_PROD = I.COD_PROD
+                INNER JOIN LOTE L ON L.COD_LOTE = I.COD_LOTE
+                LEFT JOIN MARCA M ON M.COD_MAR = P.COD_MAR
+                LEFT JOIN CATEGORIA C ON C.COD_CAT = P.COD_CAT
+                WHERE 1 = 1
+            `;
+
+            let valores = [];
+
+            // busca promoções que tenham algum dia dentro do período informado.
+            if (filtros.inicio) {
+                sql += " AND PR.DATA_FIM_PROMO >= ?";
+                valores.push(filtros.inicio);
+            }
+
+            if (filtros.fim) {
+                sql += " AND PR.DATA_INIC_PROMO <= ?";
+                valores.push(filtros.fim);
+            }
+
+            if (filtros.marca) {
+                sql += " AND P.COD_MAR = ?";
+                valores.push(filtros.marca);
+            }
+
+            if (filtros.categoria) {
+                sql += " AND P.COD_CAT = ?";
+                valores.push(filtros.categoria);
+            }
+
+            if (filtros.percentual) {
+                sql += " AND PR.DESCONT_PER_PROMO = ?";
+                valores.push(filtros.percentual);
+            }
+
+            if (filtros.status == "Programada") {
+                sql += " AND CURDATE() < PR.DATA_INIC_PROMO";
+            }
+
+            if (filtros.status == "Ativa") {
+                sql += `
+                    AND CURDATE()
+                        BETWEEN PR.DATA_INIC_PROMO AND PR.DATA_FIM_PROMO
+                `;
+            }
+
+            if (filtros.status == "Encerrada") {
+                sql += " AND CURDATE() > PR.DATA_FIM_PROMO";
+            }
+
+            sql += `
+                ORDER BY PR.DATA_INIC_PROMO DESC, PR.COD_PROMO DESC,
+                    P.NOME_PROD, L.COD_LOTE
+            `;
+
+            return await db.ExecutaComando(sql, valores);
+        }
+
+        let sql = "SELECT * FROM PROMOCAO";
         let linhas = await db.ExecutaComando(sql);
         let lista = [];
 

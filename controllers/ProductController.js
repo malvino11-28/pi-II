@@ -24,6 +24,10 @@ class productController {
 
   async rotaDetalhesProduto(req, res) {
     const id = req.params.id;
+
+    if (!id || id <= 0) {
+      return res.redirect("/produtos");
+    }
     
     const produto = new ProdutoModel;
     const lote = new LoteModel;
@@ -31,6 +35,11 @@ class productController {
     const marca = new MarcaModel;
     const infoNutri = new InformacoesNutricionaisModel();
     let p = await produto.obterProdutoId(id);
+
+    if (!p) {
+      return res.redirect("/produtos");
+    }
+
     let l = await lote.listarLotesDisponiveis(id);
     let c = await categoria.obterCategoriaId(p.COD_CAT);
     let m = await marca.obterPorId(p.COD_MAR);

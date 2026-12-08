@@ -43,46 +43,69 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function adicionarItem() {
         const produtoId = this.dataset.produto;
-        const estoque = this.dataset.estoque;
-
-        const qtd = document.querySelector("#qty").value;
+        const estoque = Number(this.dataset.estoque);
+        const campoQtd = document.querySelector("#qty");
+        const qtd = Number(campoQtd.value);
 
         if (!produtoId) {
             alert("Produto não encontrado.");
             return;
         }
 
-        if (!qtd || qtd <= 0 || qtd > estoque) {
+        if (
+            !Number.isFinite(qtd) ||
+            qtd <= 0 ||
+            qtd > estoque ||
+            Number(qtd.toFixed(2)) !== qtd ||
+            !campoQtd.checkValidity()
+        ) {
             alert("Quantidade inválida.");
             return;
         }
 
-        // buscando obj do produto no banco
-
         let res = await fetch(`/produtos/obter/${produtoId}`);
         let obj = await res.json();
 
+        if (!obj.ok) {
+            alert(obj.msg || "Produto não encontrado.");
+            return;
+        }
+
         let produto = obj.produto;
 
+        if (
+            produto.unidade === "UN" &&
+            !Number.isInteger(qtd)
+        ) {
+            alert("Informe uma quantidade inteira.");
+            return;
+        }
+
         let indice = -1;
-        for (let i = 0; i<listaCarrinho.length;i++) {
+
+        for (let i = 0; i < listaCarrinho.length; i++) {
             if (listaCarrinho[i].id == produtoId) {
                 indice = i;
             }
         }
 
         if (indice >= 0) {
-            const novaQtd = Number((Number(listaCarrinho[indice].quantidade) + Number(qtd)).toFixed(2));
+            const novaQtd = Number(
+                (Number(listaCarrinho[indice].quantidade) + qtd)
+                    .toFixed(2)
+            );
 
-            if (novaQtd > estoque) {
-                alert("Quantidade inválida.");
+            if (
+                novaQtd > estoque ||
+                (produto.unidade === "UN" && !Number.isInteger(novaQtd))
+            ) {
+                alert("Quantidade inválida ou estoque insuficiente.");
                 return;
             }
 
             listaCarrinho[indice].quantidade = novaQtd;
             listaCarrinho[indice].estoque = estoque;
         } else {
-            //adicionando novo produto
             listaCarrinho.push({
                 id: produto.id,
                 nome: produto.nome,
@@ -91,7 +114,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 unidade: produto.unidade,
                 quantidade: qtd,
                 estoque: estoque
-            })
+            });
         }
 
         salvarCarrinho();
@@ -239,6 +262,8 @@ document.addEventListener("DOMContentLoaded", () => {
             campoSubtotal.textContent = formatarValor(0);
             campoTotal.textContent = formatarValor(0);
             campoDesconto.textContent = formatarValor(0);
+
+            btnFinalizar.disabled = false;
             return;
         }
 
@@ -324,6 +349,10 @@ document.addEventListener("DOMContentLoaded", () => {
             const id = botao.dataset.id;
             const acao = botao.dataset.acao;
 
+            if (acao === "alterar") {
+                return;
+            }
+
             if (acao === "remover") {
                 let novaLista = [];
 
@@ -344,14 +373,27 @@ document.addEventListener("DOMContentLoaded", () => {
                     }
                 }
 
+                if (!item) {
+                    return;
+                }
+
                 const passo = obterPasso(item);
+                const quantidadeAtual = Number(item.quantidade);
 
-                let novaQtd = item.quantidade;
+                let novaQtd;
 
-                if (acao === "aumentar") {
-                    novaQtd += passo;
+                if (passo === 1 && !Number.isInteger(quantidadeAtual)) {
+                    if (acao === "aumentar") {
+                        novaQtd = Math.ceil(quantidadeAtual);
+                    } else {
+                        novaQtd = Math.floor(quantidadeAtual);
+                    }
                 } else {
-                    novaQtd -= passo;
+                    if (acao === "aumentar") {
+                        novaQtd = quantidadeAtual + passo;
+                    } else {
+                        novaQtd = quantidadeAtual - passo;
+                    }
                 }
 
                 novaQtd = Number(novaQtd.toFixed(2));
@@ -364,6 +406,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     alert("Estoque insuficiente!");
                     return;
                 }
+
                 item.quantidade = novaQtd;
             }
 
@@ -372,9 +415,14 @@ document.addEventListener("DOMContentLoaded", () => {
         });
 
         containerCarrinho.addEventListener("change", function (e) {
-            let item;
             const input = e.target;
             const id = input.dataset.id;
+
+            if (input.dataset.acao !== "alterar") {
+                return;
+            }
+
+            let item;
 
             for (let i = 0; i < listaCarrinho.length; i++) {
                 if (listaCarrinho[i].id == id) {
@@ -382,18 +430,25 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             }
 
-            if (input.dataset.acao !== "alterar") {
+            if (!item) {
                 return;
             }
 
             const quantidade = Number(input.value);
 
-            if (!quantidade || quantidade > Number(item.estoque)) {
+            if (
+                !Number.isFinite(quantidade) ||
+                quantidade <= 0 ||
+                quantidade > Number(item.estoque) ||
+                Number(quantidade.toFixed(2)) !== quantidade ||
+                (item.unidade === "UN" && !Number.isInteger(quantidade))
+            ) {
                 alert("Quantidade inválida ou estoque insuficiente.");
                 exibirCarrinho();
                 return;
             }
-            item.quantidade = Number(quantidade.toFixed(2));
+
+            item.quantidade = quantidade;
 
             salvarCarrinho();
             exibirCarrinho();
@@ -406,13 +461,13 @@ document.addEventListener("DOMContentLoaded", () => {
     async function finalizarCompra() {
         const FormaRecebimento = document.querySelector("#FormaRecebimento");
 
-        if (!FormaRecebimento.value) {
-            alert("Selecione uma forma de pagamento.");
+        if (listaCarrinho.length === 0) {
+            alert("Seu carrinho está vazio.");
             return;
         }
 
-        if (listaCarrinho.length === 0) {
-            alert("Seu carrinho está vazio.");
+        if (!FormaRecebimento.value) {
+            alert("Selecione uma forma de pagamento.");
             return;
         }
 
@@ -472,10 +527,19 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         let consulta = ++consultaProduto;
-        let quantidade = Number(document.querySelector("#qty").value);
+        
+        let campoQtd = document.querySelector("#qty");
+        let quantidade = Number(campoQtd.value);
 
-        if (!Number.isFinite(quantidade) || quantidade <= 0) {
-            campo.textContent = "";
+        if (
+            !Number.isFinite(quantidade) ||
+            quantidade <= 0 ||
+            !campoQtd.checkValidity()
+        ) {
+            campo.textContent = quantidade > 0
+                ? "Quantidade inválida."
+                : "";
+
             return;
         }
 

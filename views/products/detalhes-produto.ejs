@@ -43,11 +43,11 @@
                     <%= estoque > 0 ? 'Produto disponível.' : 'Produto indisponível no momento.' %>
                 </div>
 
-                <% const passoQuantidade = (produto.UNI_MEDIDA_PROD === "KG" || produto.UNI_MEDIDA_PROD === "L") ? 0.01 : 1; %>
+                <% const passoQuantidade = produto.UNI_MEDIDA_PROD === "UN" ? 1 : 0.01; %>
 
                 <div class="qty-wrap">
                     <div class="qty-input">
-                        <button type="button" onclick="altQty(-1)">−</button>
+                        <button type="button" onclick="altQty(-1)" <%= estoque <= 0 ? 'disabled' : '' %>>−</button>
 
                         <input
                             type="number"
@@ -58,7 +58,7 @@
                             step="<%= passoQuantidade %>"
                         />
 
-                        <button type="button" onclick="altQty(1)">+</button>
+                        <button type="button" onclick="altQty(1)" <%= estoque <= 0 ? 'disabled' : '' %>>+</button>
                     </div>
 
                     <!-- integrar o botão à lógica do carrinho. -->

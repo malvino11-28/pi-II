@@ -46,6 +46,10 @@ class productController {
 
     estoque = Math.min(estoque, 999.99);
 
+    if (p.UNI_MEDIDA_PROD === "UN") {
+      estoque = Math.floor(estoque);
+    }
+
     const categoriaNome = c.NOME_CAT;
     const marcaNome = m.NOME_MAR;
     res.render("products/detalhes-produto.ejs", {

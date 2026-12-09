@@ -53,7 +53,7 @@ class LoteModel {
         return linhas;
     }
 
-    async adicionarEstoque(idLote, idProduto, quantidade) {
+    async adicionarEstoque(idLote, idProduto, quantidade, banco = db) {
         let sql = `
             UPDATE LOTE L
             INNER JOIN PRODUTO P ON P.COD_PROD = L.COD_PROD
@@ -72,7 +72,7 @@ class LoteModel {
             quantidade
         ];
 
-        let result = await db.ExecutaComandoNonQuery(sql, values);
+        let result = await banco.ExecutaComandoNonQuery(sql, values);
 
         return result;
     }
@@ -199,7 +199,7 @@ class LoteModel {
         return null;
     }
 
-    async cadastrarLote() {
+    async cadastrarLote(banco = db) {
         let sql = `
             INSERT INTO LOTE
                 (COD_PROD, NUM_LOTE, DATA_FAB_LOTE,
@@ -215,7 +215,7 @@ class LoteModel {
             this.#EST_LOTE
         ];
 
-        this.#COD_LOTE = await db.ExecutaComandoLastInserted(
+        this.#COD_LOTE = await banco.ExecutaComandoLastInserted(
             sql, values
         );
 
@@ -232,7 +232,7 @@ class LoteModel {
 
             let valuesProduto = [this.#COD_PROD];
 
-            await db.ExecutaComandoNonQuery(
+            await banco.ExecutaComandoNonQuery(
                 sqlProduto, valuesProduto
             );
 

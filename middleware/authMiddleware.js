@@ -1,25 +1,35 @@
 const PessoaFisicaModel = require("../models/pessoaFisicaModel");
 const AssinaturaModel = require('../models/assinaturaModel');
 const PlanoModel = require('../models/planoModel');
+function solicitarLogin(req, res) {
+    if (req.is("application/json") || req.accepts(["html", "json"]) === "json") {
+        let msg = "Faça login novamente para continuar.";
+        return res.status(401).json({ ok: false, msg, mensagem: msg });
+    }
+
+    return res.redirect("/login");
+}
+
 class AuthMiddleware {
 
     async autenticarFuncionario(req, res, next) {
-        if (req.cookies.UserLogado) {
-            let idUser = req.cookies.UserLogado;
+        let idUser = req.signedCookies.UserLogado;
+        if (idUser) {
             let funcionario = new PessoaFisicaModel();
             funcionario = await funcionario.obterPorId(idUser);
 
             if (funcionario && funcionario.MATRICULA_FUN && funcionario.STATUS_FUN === "Ativo") {
+                req.funcionario = funcionario;
                 return next();
             }
         }
 
-        return res.redirect("/login");
+        return solicitarLogin(req, res);
     }
 
     async autenticarCliente(req, res, next) {
-        if (req.cookies.UserLogado) {
-            let idUser = req.cookies.UserLogado;
+        let idUser = req.signedCookies.UserLogado;
+        if (idUser) {
             let cliente = new PessoaFisicaModel();
             cliente = await cliente.obterPorId(idUser);
 
@@ -53,13 +63,7 @@ class AuthMiddleware {
             }
         }
 
-        if (req.is('application/json')) {
-            return res.status(401).json({
-                ok: false,
-                mensagem: 'Faça login novamente para continuar.'
-        });
-        }
-        return res.redirect('/login');
+        return solicitarLogin(req, res);
     }
     
 }

@@ -35,12 +35,11 @@ class PessoaModel {
         this.#TELEFONE_PESSOA = value;
     }
 
-    async cadastrarP() {
+    async cadastrarP(banco = new Database()) {
 
         let sql = "INSERT INTO PESSOA (EMAIL_PESSOA, TELEFONE_PESSOA) VALUES (?, ?)";
         let values = [this.#EMAIL_PESSOA, this.#TELEFONE_PESSOA];
 
-        let banco = new Database();
         let result = await banco.ExecutaComandoLastInserted(sql, values);
 
         if(result) {

@@ -100,22 +100,25 @@ class PessoaFisicaModel extends PessoaModel {
         this.#STATUS_FUN = statusFuncionario;
     }
 
-    async cadastrarPF() {
-
+    async cadastrarPF(endereco = null) {
         let banco = new Database();
 
-        let pessoa = await super.cadastrarP();
+        return banco.transacao(async conexao => {
+            if (!await super.cadastrarP(conexao)) {
+                return false;
+            }
 
-        if(!pessoa == null){
-            return false;
-        }
+            let sql = "INSERT INTO PESSOA_FISICA (COD_PESSOA, NOME_PF, CPF_PF, RG_PF, DATA_NASC_PF, EMAIL_PESSOA, TELEFONE_PESSOA, SENHA_PF, MATRICULA_FUN, CARGO_FUN, STATUS_FUN) VALUES (?,?,?,?,?,?,?,?,?,?,?)";
+            let values = [this.COD_PESSOA, this.#NOME_PF, this.#CPF_PF, this.#RG_PF, this.#DATA_NASC_PF, this.EMAIL_PESSOA, this.TELEFONE_PESSOA, this.#SENHA_PF, this.#MATRICULA_FUN, this.#CARGO_FUN, this.#STATUS_FUN];
 
-        let sql = "INSERT INTO PESSOA_FISICA (COD_PESSOA, NOME_PF, CPF_PF, RG_PF, DATA_NASC_PF, EMAIL_PESSOA, TELEFONE_PESSOA, SENHA_PF, MATRICULA_FUN, CARGO_FUN, STATUS_FUN) VALUES (?,?,?,?,?,?,?,?,?,?,?)";
-        let values = [this.COD_PESSOA, this.#NOME_PF, this.#CPF_PF, this.#RG_PF, this.#DATA_NASC_PF, this.EMAIL_PESSOA, this.TELEFONE_PESSOA, this.#SENHA_PF, this.#MATRICULA_FUN, this.#CARGO_FUN, this.#STATUS_FUN];
+            let cadastrou = await conexao.ExecutaComandoNonQuery(sql, values);
+            if (!cadastrou || !endereco) {
+                return cadastrou;
+            }
 
-        let result = await banco.ExecutaComandoNonQuery(sql, values);
-
-        return result;
+            endereco.COD_PESSOA = this.COD_PESSOA;
+            return endereco.cadastrarEndereco(conexao);
+        });
     }
 
     async atualizarPF() {
@@ -221,14 +224,47 @@ class PessoaFisicaModel extends PessoaModel {
     }
 
     async excluirPF(id) {
-
-        let sql = "DELETE FROM PESSOA_FISICA WHERE COD_PESSOA = ?";
-        let value = [id];
-
         let banco = new Database();
-        let result = await banco.ExecutaComandoNonQuery(sql, value);
 
-        return result;
+        return banco.transacao(async conexao => {
+            let pessoa = await conexao.ExecutaComando(
+                "SELECT COD_PESSOA FROM PESSOA WHERE COD_PESSOA = ? FOR UPDATE", [id]
+            );
+
+            if (!pessoa.length) {
+                return false;
+            }
+
+            let historico = await conexao.ExecutaComando(
+                `SELECT 1 FROM PEDIDO WHERE COD_PESSOA = ?
+                 UNION ALL
+                 SELECT 1 FROM ASSINATURA WHERE COD_PESSOA = ? LIMIT 1`, [id, id]
+            );
+
+            if (historico.length) {
+                return false;
+            }
+
+            let excluiu = await conexao.ExecutaComandoNonQuery(
+                `DELETE FROM PESSOA_FISICA WHERE COD_PESSOA = ?
+                 AND (MATRICULA_FUN IS NULL OR MATRICULA_FUN = '')`, [id]
+            );
+
+            if (!excluiu) {
+                return false;
+            }
+
+            let fornecedor = await conexao.ExecutaComando(
+                "SELECT COD_PESSOA FROM PESSOA_JURIDICA WHERE COD_PESSOA = ?", [id]
+            );
+
+            if (!fornecedor.length) {
+                await conexao.ExecutaComandoNonQuery("DELETE FROM ENDERECO WHERE COD_PESSOA = ?", [id]);
+                return conexao.ExecutaComandoNonQuery("DELETE FROM PESSOA WHERE COD_PESSOA = ?", [id]);
+            }
+
+            return true;
+        });
     }
 
     async obterPorId(id) {
@@ -286,7 +322,7 @@ class PessoaFisicaModel extends PessoaModel {
     async consultarAssinatura(id) {
         let sql = `SELECT P.COD_PESSOA FROM PESSOA_FISICA P
             INNER JOIN ASSINATURA A ON P.COD_PESSOA = A.COD_PESSOA
-            WHERE STATUS_ASS = 'Ativa' AND P.COD_PESSOA = ?
+            WHERE A.STATUS_ASS = 'Ativa' AND A.VENC_ASS >= CURDATE() AND P.COD_PESSOA = ?
         `;
         let value = [id];
 

@@ -1,42 +1,59 @@
 <!-- Conteúdo desta página. O cabeçalho e o menu estão em clienteLayout.ejs. -->
 <section id="enderecos" class="secao-cliente">
-                    <p class="titulo-pequeno">SEU PEDIDO NO LUGAR CERTO</p>
-                    <h1 class="h2">Meu endereço</h1>
-                    <p class="text-secondary">Confira seu endereço principal de entrega.</p>
-                    <form class="card" onsubmit="avisarFormulario(event)">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between mb-3"><h2 class="h5">Casa</h2><span class="badge text-bg-success align-self-start">Principal</span></div>
-                            <div class="row g-3 mb-4">
-                                <div class="col-md-6">
-                                    <label for="cep" class="form-label">CEP</label>
-                                    <input id="cep" name="cep" type="text" class="form-control" value="19000-000" required pattern="[0-9]{5}-?[0-9]{3}" maxlength="9">
-                                </div>
-                                <div class="col-md-6">
-                                    <label for="rua" class="form-label">Rua</label>
-                                    <input id="rua" name="rua" type="text" class="form-control" value="Rua Exemplo" required>
-                                </div>
-                                <div class="col-md-4">
-                                    <label for="numero" class="form-label">Número</label>
-                                    <input id="numero" name="numero" type="text" class="form-control" value="123" required>
-                                </div>
-                                <div class="col-md-8">
-                                    <label for="complemento" class="form-label">Complemento</label>
-                                    <input id="complemento" name="complemento" type="text" class="form-control" value="" >
-                                </div>
-                                <div class="col-md-6">
-                                    <label for="bairro" class="form-label">Bairro</label>
-                                    <input id="bairro" name="bairro" type="text" class="form-control" value="Centro" required>
-                                </div>
-                                <div class="col-md-6">
-                                    <label for="cidade" class="form-label">Cidade</label>
-                                    <input id="cidade" name="cidade" type="text" class="form-control" value="Presidente Prudente" required>
-                                </div>
-                                <div class="col-md-4">
-                                    <label for="uf" class="form-label">Estado (UF)</label>
-                                    <input id="uf" name="uf" type="text" class="form-control" value="SP" required maxlength="2" pattern="[A-Za-z]{2}">
-                                </div>
-                            </div>
-                            <button type="submit" class="btn btn-vinho">Salvar endereço</button>
-                        </div>
-                    </form>
-                </section>
+    <p class="titulo-pequeno">SEU PEDIDO NO LUGAR CERTO</p>
+    <h1 class="h2">Meus endereços</h1>
+    <p class="text-secondary">Cadastre ou atualize seus endereços de entrega.</p>
+
+    <% if (mensagem) { %>
+        <p class="alert alert-success" role="status"><%= mensagem %></p>
+    <% } %>
+    <% if (erro) { %>
+        <p class="alert alert-danger" role="alert"><%= erro %></p>
+    <% } %>
+
+    <% for (let endereco of [...enderecos, {}]) { %>
+        <% let id = endereco.COD_END || 'novo'; %>
+        <form class="card mb-3" action="/cliente/enderecos" method="post">
+            <div class="card-body">
+                <h2 class="h5 mb-3"><%= endereco.COD_END ? endereco.RUA_END : 'Novo endereço' %></h2>
+                <input type="hidden" name="id" value="<%= endereco.COD_END || '' %>">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label for="cep-<%= id %>" class="form-label">CEP</label>
+                        <input id="cep-<%= id %>" name="cep" class="form-control" value="<%= endereco.CEP_END || '' %>" required pattern="[0-9]{5}-?[0-9]{3}" maxlength="9">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="rua-<%= id %>" class="form-label">Rua</label>
+                        <input id="rua-<%= id %>" name="rua" class="form-control" value="<%= endereco.RUA_END || '' %>" required maxlength="255">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="numero-<%= id %>" class="form-label">Número</label>
+                        <input id="numero-<%= id %>" name="numero" class="form-control" value="<%= endereco.NUM_END || '' %>" maxlength="25">
+                    </div>
+                    <div class="col-md-8">
+                        <label for="complemento-<%= id %>" class="form-label">Complemento</label>
+                        <input id="complemento-<%= id %>" name="complemento" class="form-control" value="<%= endereco.COMP_END || '' %>" maxlength="255">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="bairro-<%= id %>" class="form-label">Bairro</label>
+                        <input id="bairro-<%= id %>" name="bairro" class="form-control" value="<%= endereco.BAIRRO_END || '' %>" required maxlength="255">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="cidade-<%= id %>" class="form-label">Cidade</label>
+                        <input id="cidade-<%= id %>" name="cidade" class="form-control" value="<%= endereco.CIDADE_END || '' %>" required maxlength="255">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="uf-<%= id %>" class="form-label">Estado (UF)</label>
+                        <select id="uf-<%= id %>" name="uf" class="form-select" required>
+                            <option value="">Selecione</option>
+                            <% for (let estado of estados) { %>
+                                <option value="<%= estado %>" <%= estado === endereco.ESTADO_END ? 'selected' : '' %>><%= estado %></option>
+                            <% } %>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-vinho">Salvar endereço</button>
+            </div>
+        </form>
+    <% } %>
+</section>

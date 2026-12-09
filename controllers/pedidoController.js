@@ -162,7 +162,7 @@ class PedidoController {
             return res.send({
                 socio: false,
                 ok: false,
-                msg: "Faça parte do clube antes de fazer um pedido!"
+                msg: "Você precisa de uma assinatura ativa e dentro da validade para fazer um pedido."
             });
         }
 

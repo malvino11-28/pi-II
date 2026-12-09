@@ -1,3 +1,4 @@
+const Database = require("../database/database");
 const PessoaFisicaModel = require("../models/pessoaFisicaModel");
 const PessoaJuridicaModel = require("../models/pessoaJuridicaModel");
 const CategoriaModel = require("../models/categoriaModel");
@@ -41,6 +42,26 @@ function dataValidaCompra(valor) {
     }
 
     return data.toISOString().slice(0, 10) === valor;
+}
+
+function validarDadosLote(numero, fabricacao, validade) {
+    if (typeof numero !== "string" || !numero.trim() || numero.trim().length > 50) {
+        return "Informe um número de lote com até 50 caracteres.";
+    }
+
+    let hoje = new Date().toLocaleDateString("pt-BR", {
+        timeZone: "America/Sao_Paulo"
+    }).split("/").reverse().join("-");
+
+    if (!dataValidaCompra(fabricacao) || fabricacao > hoje) {
+        return "Informe uma data de fabricação válida e não futura.";
+    }
+
+    if (!dataValidaCompra(validade) || validade <= fabricacao) {
+        return "A validade deve ser posterior à fabricação.";
+    }
+
+    return null;
 }
 
 function paraCentesimos(valor) {
@@ -166,15 +187,25 @@ class adminController {
     }
 
     async rotaExcluirCliente(req, res) {
-        let idExclusao = req.body.id;
+        let idExclusao = Number(req.body?.id);
+        if (!Number.isInteger(idExclusao) || idExclusao <= 0) {
+            return res.status(400).send({ ok: false, msg: "Cliente inválido." });
+        }
 
-        if (idExclusao && idExclusao > 0) {
+        try {
             let cliente = new PessoaFisicaModel();
-            let result = await cliente.excluirPF(idExclusao);
+            let excluiu = await cliente.excluirPF(idExclusao);
 
-            res.send({ ok: result });
-        } else {
-            res.send({ ok: false });
+            if (!excluiu) {
+                return res.status(409).send({
+                    ok: false, msg: "Cliente não encontrado ou com histórico de pedidos ou assinaturas."
+                });
+            }
+
+            return res.send({ ok: true });
+        } catch (erro) {
+            console.error("Erro ao excluir cliente:", erro.code);
+            return res.status(500).send({ ok: false, msg: "Não foi possível excluir o cliente." });
         }
     }
 
@@ -188,27 +219,29 @@ class adminController {
     }
 
     async rotaCadastrarFornecedor(req, res) {
-        if (
-            req.body.razao != "" &&
-            req.body.nomeFan != "" &&
-            req.body.cnpj != "" &&
-            req.body.email != "" &&
-            req.body.telefone != ""
-        ) {
-            let fornecedor = new PessoaJuridicaModel(0, somenteNumeros(req.body.cnpj), req.body.razao.trim(), req.body.nomeFan.trim(), req.body.email.trim().toLowerCase(), somenteNumeros(req.body.telefone));
+        let { id, razao, nomeFan, cnpj, email, telefone } = req.body || {};
+        if (typeof razao !== "string" || !razao.trim() || razao.trim().length > 60 ||
+            typeof nomeFan !== "string" || nomeFan.trim().length > 60 ||
+            typeof cnpj !== "string" || somenteNumeros(cnpj).length !== 14 ||
+            typeof email !== "string" || !validarEmail(email) || email.trim().length > 200 || !validarTelefone(telefone)) {
+            return res.status(400).send({ ok: false, msg: "Confira os dados do fornecedor." });
+        }
 
-            let retornoBan = false;
+        let fornecedor = new PessoaJuridicaModel(
+            id || 0, somenteNumeros(cnpj), razao.trim(), nomeFan.trim(),
+            email.trim().toLowerCase(), somenteNumeros(telefone)
+        );
 
-            if (req.body.id) {
-                fornecedor.COD_PESSOA = req.body.id;
-                retornoBan = await fornecedor.atualizarPJ();
-            } else {
-                retornoBan = await fornecedor.cadastrarPJ();
+        try {
+            let ok = id ? await fornecedor.atualizarPJ() : await fornecedor.cadastrarPJ();
+            return res.send({ ok });
+        } catch (erro) {
+            if (erro.code === "ER_DUP_ENTRY") {
+                return res.status(409).send({ ok: false, msg: "CNPJ, razão social ou e-mail já cadastrado." });
             }
 
-            res.send({ ok: retornoBan });
-        } else {
-            res.send({ ok: false });
+            console.error("Erro ao salvar fornecedor:", erro.code);
+            return res.status(500).send({ ok: false, msg: "Não foi possível salvar o fornecedor." });
         }
     }
 
@@ -223,18 +256,24 @@ class adminController {
     }
 
     async rotaExcluirFornecedor(req, res) {
-        let idExclusao = req.body.id;
+        let idExclusao = Number(req.body?.id);
+        if (!Number.isInteger(idExclusao) || idExclusao <= 0) {
+            return res.status(400).send({ ok: false, msg: "Fornecedor inválido." });
+        }
 
-        if (idExclusao && idExclusao > 0) {
+        try {
             let fornecedor = new PessoaJuridicaModel();
-            let result = await fornecedor.excluirPJ(idExclusao);
+            let ok = await fornecedor.excluirPJ(idExclusao);
+            return res.send({ ok });
+        } catch (erro) {
+            if (erro.code === "ER_ROW_IS_REFERENCED_2") {
+                return res.status(409).send({ ok: false, msg: "O fornecedor possui registros vinculados." });
+            }
 
-            res.send({ ok: result });
-        } else {
-            res.send({ ok: false });
+            console.error("Erro ao excluir fornecedor:", erro.code);
+            return res.status(500).send({ ok: false, msg: "Não foi possível excluir o fornecedor." });
         }
     }
-      /////////////////
 
     async rotaGerenciarCategoria(req, res) {
         let categoria = new CategoriaModel();
@@ -506,40 +545,13 @@ class adminController {
         let dataVencimento = req.body.dataVencimento || "9999-09-09";
         let estoque = paraCentesimos(req.body.estoque) / 100;
 
-        let hoje = new Date().toLocaleDateString("pt-BR", {
-            timeZone: "America/Sao_Paulo"
-        }).split("/").reverse().join("-");
-
-        if (
-            !Number.isInteger(id) ||
-            id < 0 ||
-            !Number.isInteger(idProduto) ||
-            idProduto <= 0 ||
-            typeof numeroLote !== "string" ||
-            numeroLote.trim() === "" ||
-            numeroLote.trim().length > 50
-        ) {
-            return res.send({
-                ok: false,
-                msg: "Produto ou número do lote inválido."
-            });
+        if (!Number.isInteger(id) || id < 0 || !Number.isInteger(idProduto) || idProduto <= 0) {
+            return res.send({ ok: false, msg: "Produto ou lote inválido." });
         }
 
-        if (!dataValidaCompra(dataFabricacao) || dataFabricacao > hoje) {
-            return res.send({
-                ok: false,
-                msg: "Informe uma data de fabricação válida e não futura."
-            });
-        }
-
-        if (
-            !dataValidaCompra(dataVencimento) ||
-            dataVencimento <= dataFabricacao
-        ) {
-            return res.send({
-                ok: false,
-                msg: "A validade deve ser posterior à fabricação."
-            });
+        let erroLote = validarDadosLote(numeroLote, dataFabricacao, dataVencimento);
+        if (erroLote) {
+            return res.send({ ok: false, msg: erroLote });
         }
 
         if (!Number.isFinite(estoque) || estoque < 0) {
@@ -927,7 +939,7 @@ class adminController {
         let qtd = Number(req.body.qtd);
         let motivo = req.body.motivo;
         let tudo = req.body.tudo === true;
-        let idFuncionario = req.cookies.UserLogado;
+        let idFuncionario = req.funcionario.COD_PESSOA;
 
         if (
             !Number.isInteger(id) ||
@@ -1173,25 +1185,19 @@ class adminController {
                     novoLote = item.novoLote;
                     idProduto = Number(item.idProduto);
 
-                    if (!Number.isInteger(idProduto) || idProduto <= 0 ||
-                        typeof novoLote?.numeroLote !== "string" || !novoLote.numeroLote.trim()) {
-                        return res.status(400).send({
-                            ok: false,
-                            msg: "Informe o produto e o número do novo lote."
-                        });
+                    if (!Number.isInteger(idProduto) || idProduto <= 0 || !novoLote) {
+                        return res.status(400).send({ ok: false, msg: "Informe o produto e o novo lote." });
+                    }
+
+                    novoLote.dataVencimento = novoLote.dataVencimento || "9999-09-09";
+                    let erroLote = validarDadosLote(
+                        novoLote.numeroLote, novoLote.dataFabricacao, novoLote.dataVencimento
+                    );
+                    if (erroLote) {
+                        return res.status(400).send({ ok: false, msg: erroLote });
                     }
 
                     let numero = novoLote.numeroLote.trim().toUpperCase();
-                    let fabricacao = novoLote.dataFabricacao;
-                    let validade = novoLote.dataVencimento;
-
-                    if (!dataValidaCompra(validade) ||
-                        (fabricacao && (!dataValidaCompra(fabricacao) || fabricacao >= validade))) {
-                        return res.status(400).send({
-                            ok: false,
-                            msg: "Confira as datas de fabricação e validade do novo lote."
-                        });
-                    }
 
                     let cadastrados = await loteModel.listarLoteProduto(idProduto);
                     let jaExiste = cadastrados.some(lote =>
@@ -1279,100 +1285,104 @@ class adminController {
                 });
             }
 
-            etapa = "cadastrar a compra";
+            let banco = new Database();
+            await banco.transacao(async conexao => {
+                etapa = "cadastrar a compra";
 
-            let compra = new CompraModel(
-                0, fornecedor.COD_PESSOA, dataCompra, totalCentavos / 100
-            );
+                let compra = new CompraModel(
+                    0, fornecedor.COD_PESSOA, dataCompra, totalCentavos / 100
+                );
 
-            let idGerado = await compra.cadastrarCompra();
+                let idGerado = await compra.cadastrarCompra(conexao);
 
-            if (!Number.isInteger(idGerado) || idGerado <= 0) {
-                throw new Error("Não foi possível obter o código da compra.");
-            }
+                if (!Number.isInteger(idGerado) || idGerado <= 0) {
+                    throw new Error("Não foi possível obter o código da compra.");
+                }
 
-            codCompra = idGerado;
+                codCompra = idGerado;
 
-            for (let dados of itensCompra) {
-                if (dados.novoLote) {
-                    etapa = "cadastrar o lote " + dados.novoLote.numeroLote;
+                for (let dados of itensCompra) {
+                    if (dados.novoLote) {
+                        etapa = "cadastrar o lote " + dados.novoLote.numeroLote;
 
-                    let novo = dados.novoLote;
-                    let lote = new LoteModel(
-                        0,
-                        dados.idProduto,
-                        novo.numeroLote.trim(),
-                        novo.dataFabricacao || null,
-                        novo.dataVencimento,
-                        0
-                    );
+                        let novo = dados.novoLote;
+                        let lote = new LoteModel(
+                            0,
+                            dados.idProduto,
+                            novo.numeroLote.trim(),
+                            novo.dataFabricacao,
+                            novo.dataVencimento,
+                            0
+                        );
 
-                    let loteSalvo = await lote.cadastrarLote();
+                        let loteSalvo = await lote.cadastrarLote(conexao);
 
-                    if (!loteSalvo || !lote.COD_LOTE) {
-                        throw new Error("Não foi possível cadastrar o lote.");
+                        if (!loteSalvo || !lote.COD_LOTE) {
+                            throw new Error("Não foi possível cadastrar o lote.");
+                        }
+
+                        dados.idLote = lote.COD_LOTE;
                     }
 
-                    dados.idLote = lote.COD_LOTE;
+                    etapa = "gravar o item do lote " + dados.idLote;
+
+                    let itemCompra = new ItemCompraModel(
+                        codCompra,
+                        dados.idProduto,
+                        dados.idLote,
+                        dados.quantidade,
+                        dados.valorUnitario
+                    );
+
+                    let itemSalvo = await itemCompra.cadastrarItemCompra(conexao);
+
+                    if (!itemSalvo) {
+                        throw new Error("Não foi possível gravar o item da compra.");
+                    }
                 }
 
-                etapa = "gravar o item do lote " + dados.idLote;
+                for (let i = 0; i < contas.length; i++) {
+                    etapa = `gravar a parcela ${i + 1}`;
 
-                let itemCompra = new ItemCompraModel(
-                    codCompra,
-                    dados.idProduto,
-                    dados.idLote,
-                    dados.quantidade,
-                    dados.valorUnitario
-                );
+                    let conta = new ContasPagarModel(
+                        codCompra,
+                        contas[i].vencimento,
+                        null,
+                        contas[i].centavos / 100,
+                        "PENDENTE",
+                        i + 1
+                    );
 
-                let itemSalvo = await itemCompra.cadastrarItemCompra();
+                    let salva = await conta.cadastrarParcela(conexao);
 
-                if (!itemSalvo) {
-                    throw new Error("Não foi possível gravar o item da compra.");
+                    if (!salva) {
+                        throw new Error("Não foi possível cadastrar a parcela.");
+                    }
                 }
-            }
 
-            for (let i = 0; i < contas.length; i++) {
-                etapa = `gravar a parcela ${i + 1}`;
+                for (let dados of itensCompra) {
+                    etapa = "atualizar o estoque do lote " + dados.idLote;
 
-                let conta = new ContasPagarModel(
-                    codCompra,
-                    contas[i].vencimento,
-                    null,
-                    contas[i].centavos / 100,
-                    "PENDENTE",
-                    i + 1
-                );
+                    let estoqueAtualizado = await loteModel.adicionarEstoque(
+                        dados.idLote,
+                        dados.idProduto,
+                        dados.quantidade,
+                        conexao
+                    );
 
-                let salva = await conta.cadastrarParcela();
-
-                if (!salva) {
-                    throw new Error("Não foi possível cadastrar a parcela.");
+                    if (!estoqueAtualizado) {
+                        throw new Error("Não foi possível atualizar o estoque.");
+                    }
                 }
-            }
 
-            for (let dados of itensCompra) {
-                etapa = "atualizar o estoque do lote " + dados.idLote;
+                etapa = "concluir a compra";
 
-                let estoqueAtualizado = await loteModel.adicionarEstoque(
-                    dados.idLote,
-                    dados.idProduto,
-                    dados.quantidade
-                );
+                let compraConcluida = await compra.concluirCompra(codCompra, conexao);
 
-                if (!estoqueAtualizado) {
-                    throw new Error("Não foi possível atualizar o estoque.");
+                if (!compraConcluida) {
+                    throw new Error("Não foi possível concluir a compra.");
                 }
-            }
-
-            etapa = "concluir a compra";
-
-            let compraConcluida = await compra.concluirCompra(codCompra);
-
-            if (!compraConcluida) {
-                throw new Error("Não foi possível concluir a compra.");
-            }
+            });
 
             return res.status(201).send({
                 ok: true,
@@ -1385,9 +1395,8 @@ class adminController {
 
             return res.status(500).send({
                 ok: false,
-                codCompra,
                 etapa,
-                msg: `Falha ao ${etapa}. Confira os registros antes de reenviar.`
+                msg: `Falha ao ${etapa}. A compra não foi concluída.`
             });
         }
     }
@@ -1420,7 +1429,7 @@ class adminController {
         let inicio = req.body.inicio;
         let fim = req.body.fim;
         let idLotes = req.body.lotes;
-        let fun = req.cookies.UserLogado;
+        let fun = req.funcionario.COD_PESSOA;
 
         if (!fun || fun <= 0) {
             return res.send({

@@ -17,11 +17,11 @@ class ItemCompraModel {
         this.#VALOR_UNI_PROD = valorUni;
     }
 
-    async cadastrarItemCompra() {
+    async cadastrarItemCompra(conexao = banco) {
         let sql = "INSERT INTO ITEM_COMPRA (COD_COMPRA, COD_PROD, COD_LOTE, QUANT_PROD, VALOR_UNI_PROD) VALUES (?, ?, ?, ?, ?)";
         let values = [this.#COD_COMPRA, this.#COD_PROD, this.#COD_LOTE, this.#QUANT_PROD, this.#VALOR_UNI_PROD];
 
-        let result = await banco.ExecutaComandoNonQuery(sql, values);
+        let result = await conexao.ExecutaComandoNonQuery(sql, values);
 
         return result;
     }

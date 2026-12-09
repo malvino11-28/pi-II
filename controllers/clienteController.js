@@ -1,21 +1,84 @@
 const planoModel = require('../models/planoModel');
 const AssinaturaModel = require('../models/assinaturaModel');
+const EnderecoModel = require('../models/enderecoModel');
+const PedidoModel = require('../models/pedidoModel');
+const ItemPedidoModel = require('../models/itemPedidoModel');
+
+const estados = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
 
 class clienteController {
 
-    rotaPedidosView(req, res) {
+    async rotaPedidosView(req, res) {
+        let pedidos = await new PedidoModel().listarPedidosCliente(req.cliente.COD_PESSOA);
+        let itens = new ItemPedidoModel();
+
+        for (let pedido of pedidos) {
+            pedido.itens = await itens.listarItensAdmin(pedido.COD_PED);
+        }
+
         res.render('cliente/pedidos', {
             layout: 'layout/clienteLayout',
             pagina: 'pedidos',
-            titulo: 'Meus pedidos'
+            titulo: 'Meus pedidos',
+            pedidos
         });
     }
 
-    rotaEnderecosView(req, res) {
+    async rotaEnderecosView(req, res) {
+        let enderecos = await new EnderecoModel().listarEnderecosCliente(req.cliente.COD_PESSOA);
+
         res.render('cliente/enderecos', {
             layout: 'layout/clienteLayout',
             pagina: 'enderecos',
-            titulo: 'Endereços'
+            titulo: 'Endereços',
+            enderecos,
+            estados,
+            mensagem: req.query.salvo === '1' ? 'Endereço salvo com sucesso!' : null,
+            erro: null
+        });
+    }
+
+    async rotaSalvarEndereco(req, res) {
+        let codPessoa = req.cliente.COD_PESSOA;
+        let { id = '', cep, rua, numero = '', complemento = '', bairro, cidade, uf } = req.body || {};
+
+        if ([id, cep, rua, numero, complemento, bairro, cidade, uf].every(valor => typeof valor === 'string')) {
+            let codEndereco = Number(id);
+            cep = cep.trim();
+            rua = rua.trim();
+            numero = numero.trim();
+            complemento = complemento.trim();
+            bairro = bairro.trim();
+            cidade = cidade.trim();
+            uf = uf.trim().toUpperCase();
+
+            if (Number.isInteger(codEndereco) && codEndereco >= 0 &&
+                /^[0-9]{5}-?[0-9]{3}$/.test(cep) && rua && bairro && cidade &&
+                rua.length <= 255 && bairro.length <= 255 && cidade.length <= 255 &&
+                numero.length <= 25 && complemento.length <= 255 && estados.includes(uf)) {
+                let endereco = new EnderecoModel(
+                    codEndereco, codPessoa, rua, numero, bairro, complemento, cidade, uf, cep.replace('-', '')
+                );
+
+                let salvou = codEndereco
+                    ? await endereco.atualizarEndereco()
+                    : await endereco.cadastrarEndereco();
+
+                if (salvou) {
+                    return res.redirect(303, '/cliente/enderecos?salvo=1');
+                }
+            }
+        }
+
+        let enderecos = await new EnderecoModel().listarEnderecosCliente(codPessoa);
+        return res.status(400).render('cliente/enderecos', {
+            layout: 'layout/clienteLayout',
+            pagina: 'enderecos',
+            titulo: 'Endereços',
+            enderecos,
+            estados,
+            mensagem: null,
+            erro: 'Confira os dados e selecione um endereço da sua conta.'
         });
     }
 
@@ -27,11 +90,18 @@ class clienteController {
         });
     }
 
-    rotaAreaClienteView(req, res) {
+    async rotaAreaClienteView(req, res) {
+        let pedidos = await new PedidoModel().listarPedidosCliente(req.cliente.COD_PESSOA);
+        let emAndamento = pedidos.filter(pedido =>
+            ['Pendente', 'Preparado', 'Saiu para entrega'].includes(pedido.STATUS_PED)
+        );
         res.render('cliente/area-cliente', {
             layout: 'layout/clienteLayout',
             pagina: 'inicio',
-            titulo: 'Visão geral'
+            titulo: 'Visão geral',
+            quantidadePedidos: pedidos.length,
+            quantidadeEmAndamento: emAndamento.length,
+            ultimoPedido: pedidos[0]
         });
     }
 
@@ -139,6 +209,7 @@ class clienteController {
         assinatura = new AssinaturaModel(
             codPessoa,
             plano.COD_PLANO,
+            null,
             'Ativa',
             dataVencimento
         );

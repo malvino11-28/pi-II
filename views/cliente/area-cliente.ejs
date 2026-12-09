@@ -23,7 +23,7 @@
                             <div class="card h-100"><div class="card-body">
                                 <i class="bi bi-box-seam text-vinho" aria-hidden="true"></i>
                                 <span class="small text-secondary ms-1">Pedidos realizados</span>
-                                <strong class="d-block fs-3 text-vinho mt-2">03</strong>
+                                <strong class="d-block fs-3 text-vinho mt-2"><%= quantidadePedidos %></strong>
                                 <small class="text-secondary">Seu histórico na loja</small>
                             </div></div>
                         </div>
@@ -31,7 +31,7 @@
                             <div class="card h-100"><div class="card-body">
                                 <i class="bi bi-truck text-vinho" aria-hidden="true"></i>
                                 <span class="small text-secondary ms-1">Em andamento</span>
-                                <strong class="d-block fs-3 text-vinho mt-2">01</strong>
+                                <strong class="d-block fs-3 text-vinho mt-2"><%= quantidadeEmAndamento %></strong>
                                 <small class="text-secondary">Preparando com cuidado</small>
                             </div></div>
                         </div>
@@ -46,6 +46,9 @@
                                 <small class="text-secondary">
                                     Status:
                                     <%= assinatura ? assinatura.STATUS_ASS : 'Pendente de plano' %>
+                                    <% if (assinatura) { %>
+                                        · Vencimento: <%= formatarData(assinatura.VENC_ASS) %>
+                                    <% } %>
                                 </small>
                             </div></div>
                         </div>
@@ -58,18 +61,16 @@
                                         <h2 class="h5 mb-0">Seu último pedido</h2>
                                         <a class="btn btn-link btn-sm p-0" href="/cliente/pedidos">Ver todos →</a>
                                     </div>
-                                    <div class="d-flex justify-content-between align-items-center">
-                                        <strong>#CI-1048</strong><span class="badge text-bg-warning">Em preparo</span>
-                                    </div>
-                                    <p class="small text-secondary mt-2">17/11/2026 · 2 itens</p>
-                                    <div class="d-flex align-items-center gap-3 my-4">
-                                        <img src="/imgs/picanha3.webp" class="foto-pedido rounded" alt="Picanha bovina">
-                                        <div><strong class="small">O churrasco está garantido</strong><p class="small text-secondary mb-1">Picanha + linguiça toscana</p><strong>R$ 149,80</strong></div>
-                                    </div>
-                                    <div class="progress mb-2" role="progressbar" aria-label="Etapas do pedido" aria-valuenow="2" aria-valuemin="0" aria-valuemax="3">
-                                        <div class="progress-bar bg-warning progresso-pedido"></div>
-                                    </div>
-                                    <div class="d-flex justify-content-between small text-secondary mb-4"><span>Confirmado</span><span>Em preparo</span><span>Entrega</span></div>
+                                    <% if (ultimoPedido) { %>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <strong>#<%= ultimoPedido.COD_PED %></strong>
+                                            <span class="badge text-bg-secondary"><%= ultimoPedido.STATUS_PED || 'Pendente' %></span>
+                                        </div>
+                                        <p class="small text-secondary mt-2"><%= ultimoPedido.DATA %></p>
+                                        <p>Total: <strong>R$ <%= formatarValor(ultimoPedido.TOTAL_PED) %></strong></p>
+                                    <% } else { %>
+                                        <p class="text-secondary">Você ainda não realizou pedidos.</p>
+                                    <% } %>
                                     <a class="btn btn-outline-secondary w-100" href="/cliente/pedidos">Acompanhar pedido</a>
                                 </div>
                             </article>

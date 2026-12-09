@@ -20,6 +20,7 @@ router.post('/cliente/assinatura', auth.autenticarCliente, controller.rotaAssina
 // Demais páginas da área do cliente.
 router.get('/cliente/pedidos', auth.autenticarCliente, controller.rotaPedidosView);
 router.get('/cliente/enderecos', auth.autenticarCliente, controller.rotaEnderecosView);
+router.post('/cliente/enderecos', auth.autenticarCliente, controller.rotaSalvarEndereco);
 router.get('/cliente/ajuda', auth.autenticarCliente, controller.rotaAjudaView);
 
 module.exports = router;

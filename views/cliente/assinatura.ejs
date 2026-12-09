@@ -15,6 +15,9 @@
                             Status:
                             <%= assinatura ? assinatura.STATUS_ASS : 'Pendente de plano' %>
                         </p>
+                        <% if (assinatura) { %>
+                            <p class="small mb-0">Vencimento: <%= formatarData(assinatura.VENC_ASS) %></p>
+                        <% } %>
                     </div>
                     <div class="row g-3">
                         <% for(let i=0; i<planos.length; i++) { %>

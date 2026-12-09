@@ -51,7 +51,7 @@ class compraModel {
         return this.#STATUS_COMPRA;
     }
 
-    async cadastrarCompra() {
+    async cadastrarCompra(banco = new Database()) {
         let sql = `
             INSERT INTO COMPRA (COD_PESSOA, DATA_COMPRA, VALOR_TOTAL_COMPRA)
             VALUES (?, ?, ?)
@@ -63,20 +63,18 @@ class compraModel {
             this.#VALOR_TOTAL_COMPRA
         ];
 
-        let banco = new Database();
         let codCompra = await banco.ExecutaComandoLastInserted(sql, values);
 
         return codCompra;
     }
 
-    async concluirCompra(codCompra) {
+    async concluirCompra(codCompra, banco = new Database()) {
         let sql = `
             UPDATE COMPRA
             SET STATUS_COMPRA = 'Concluída'
             WHERE COD_COMPRA = ? AND STATUS_COMPRA = 'Pendente'
         `;
 
-        let banco = new Database();
         let resultado = await banco.ExecutaComandoNonQuery(sql, [codCompra]);
 
         return resultado;

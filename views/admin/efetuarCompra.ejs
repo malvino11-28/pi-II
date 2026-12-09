@@ -86,16 +86,16 @@
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label for="numeroLote" class="form-label">Número do novo lote</label>
-                            <input type="text" id="numeroLote" class="form-control">
+                            <input type="text" id="numeroLote" class="form-control" maxlength="50">
                         </div>
 
                         <div class="col-md-4">
-                            <label for="fabricacao" class="form-label">Fabricação (opcional)</label>
+                            <label for="fabricacao" class="form-label">Fabricação</label>
                             <input type="date" id="fabricacao" class="form-control">
                         </div>
 
                         <div class="col-md-4">
-                            <label for="validade" class="form-label">Validade</label>
+                            <label for="validade" class="form-label">Validade (opcional)</label>
                             <input type="date" id="validade" class="form-control">
                         </div>
                     </div>
@@ -380,14 +380,17 @@
             if (lote.value === "novo") {
                 numeroLote = campo("numeroLote").value.trim();
                 let fabricacao = campo("fabricacao").value;
-                let validade = campo("validade").value;
+                let validade = campo("validade").value || "9999-09-09";
+                let hoje = new Date().toLocaleDateString("pt-BR", {
+                    timeZone: "America/Sao_Paulo"
+                }).split("/").reverse().join("-");
 
-                if (!numeroLote || !validade) {
-                    mostrarMensagem("Informe o número e a validade do novo lote.");
+                if (!numeroLote || numeroLote.length > 50 || !fabricacao || fabricacao > hoje) {
+                    mostrarMensagem("Informe um número de lote de até 50 caracteres e uma fabricação válida.");
                     return;
                 }
 
-                if (fabricacao && fabricacao >= validade) {
+                if (fabricacao >= validade) {
                     mostrarMensagem("A fabricação deve ser anterior à validade.");
                     return;
                 }
@@ -402,7 +405,7 @@
 
                 dados.novoLote = {
                     numeroLote: numeroLote,
-                    dataFabricacao: fabricacao || null,
+                    dataFabricacao: fabricacao,
                     dataVencimento: validade
                 };
             } else {

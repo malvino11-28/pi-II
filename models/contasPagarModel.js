@@ -17,7 +17,7 @@ class ContasPagarModel {
         this.#NUM_PARC_CP = numParcela;
     }
 
-    async cadastrarParcela() {
+    async cadastrarParcela(banco = new Database()) {
         let sql = `
             INSERT INTO CONTAS_PAGAR
                 (COD_COMPRA, DATA_VENC_CP, DATA_PGTO_CP, VALOR_CP, STATUS_CP, NUM_PARC_CP)
@@ -33,7 +33,6 @@ class ContasPagarModel {
             this.#NUM_PARC_CP
         ];
 
-        let banco = new Database();
         let salva = await banco.ExecutaComandoNonQuery(sql, valores);
 
         return salva;

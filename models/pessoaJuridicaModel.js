@@ -40,14 +40,18 @@ class PessoaJuridicaModel extends PessoaModel {
     }
 
     async cadastrarPJ() {
-
-        let sql = "INSERT INTO PESSOA_JURIDICA (CNPJ_PJ, RAZAO_PJ, NOME_FAN_PJ, EMAIL_PESSOA, TELEFONE_PESSOA) VALUES (?,?,?,?,?)";
-        let values = [this.#CNPJ_PJ, this.#RAZAO_PJ, this.#NOME_FAN_PJ, this.EMAIL_PESSOA, this.TELEFONE_PESSOA];
-
         let banco = new Database();
-        let result = await banco.ExecutaComandoNonQuery(sql, values);
 
-        return result;
+        return banco.transacao(async conexao => {
+            if (!await super.cadastrarP(conexao)) {
+                return false;
+            }
+
+            let sql = "INSERT INTO PESSOA_JURIDICA (COD_PESSOA, CNPJ_PJ, RAZAO_PJ, NOME_FAN_PJ, EMAIL_PESSOA, TELEFONE_PESSOA) VALUES (?,?,?,?,?,?)";
+            let values = [this.COD_PESSOA, this.#CNPJ_PJ, this.#RAZAO_PJ, this.#NOME_FAN_PJ, this.EMAIL_PESSOA, this.TELEFONE_PESSOA];
+
+            return conexao.ExecutaComandoNonQuery(sql, values);
+        });
     }
 
     async atualizarPJ() {
@@ -118,14 +122,39 @@ class PessoaJuridicaModel extends PessoaModel {
     }
 
     async excluirPJ(id) {
-
-        let sql = "DELETE FROM PESSOA_JURIDICA WHERE COD_PESSOA = ?";
-        let value = [id];
-
         let banco = new Database();
-        let result = await banco.ExecutaComandoNonQuery(sql, value);
 
-        return result;
+        return banco.transacao(async conexao => {
+            let pessoa = await conexao.ExecutaComando(
+                "SELECT COD_PESSOA FROM PESSOA WHERE COD_PESSOA = ? FOR UPDATE", [id]
+            );
+
+            if (!pessoa.length) {
+                return false;
+            }
+
+            let excluiu = await conexao.ExecutaComandoNonQuery(
+                "DELETE FROM PESSOA_JURIDICA WHERE COD_PESSOA = ?", [id]
+            );
+
+            if (!excluiu) {
+                return false;
+            }
+
+            let vinculos = await conexao.ExecutaComando(
+                `SELECT 1 FROM PESSOA_FISICA WHERE COD_PESSOA = ?
+                 UNION ALL SELECT 1 FROM PEDIDO WHERE COD_PESSOA = ?
+                 UNION ALL SELECT 1 FROM ASSINATURA WHERE COD_PESSOA = ? LIMIT 1`,
+                [id, id, id]
+            );
+
+            if (!vinculos.length) {
+                await conexao.ExecutaComandoNonQuery("DELETE FROM ENDERECO WHERE COD_PESSOA = ?", [id]);
+                return conexao.ExecutaComandoNonQuery("DELETE FROM PESSOA WHERE COD_PESSOA = ?", [id]);
+            }
+
+            return true;
+        });
     }
 
     async obterPorId(id) {

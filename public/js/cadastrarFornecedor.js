@@ -167,7 +167,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     window.location.reload();
 
                 } else {
-                    alert("Erro ao cadastrar o fornecedor");
+                    alert(corpo.msg || "Erro ao cadastrar o fornecedor");
                 }
             })
 
@@ -212,7 +212,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     window.location.reload();
 
                 } else {
-                    alert("Erro ao excluir fornecedor");
+                    alert(corpo.msg || "Erro ao excluir fornecedor");
                 }
             })
         } 

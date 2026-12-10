@@ -635,6 +635,16 @@ class adminController {
         let idLote = req.body.id;
         if (idLote > 0) {
             let lote = new LoteModel();
+            let l = lote.obterLoteId(idLote);
+            let itemC = new ItemCompraModel();
+            let itensC = itemC.listarItemCompra();
+            
+            for (let i = 0;i<itensC;i++) {
+                if (itensC[i].COD_LOTE == l.COD_LOTE) {
+                    res.send({ ok: false });
+                }
+            }
+
             let result = await lote.excluirLote(idLote);
             res.send({ ok: result });
         } else {

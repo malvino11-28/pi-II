@@ -561,7 +561,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 return res.json();
             }).then(resBody => {
                 if (resBody.ok) {
-                    alert(`Pedido nº ${resBody.codPedido} realizado com sucesso!\nTotal: ${formatarValor(resBody.total)}`);
+                    alert(`Pedido realizado com sucesso!\nTotal: ${formatarValor(resBody.total)}`);
 
                     localStorage.removeItem("carrinho");
                     listaCarrinho = [];

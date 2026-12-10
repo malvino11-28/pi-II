@@ -259,10 +259,18 @@ class adminController {
     }
 
     async rotaExcluirCategoria(req, res) {
-        let id = req.body.id;
-        if (id && id > 0) {
+        let idExclusao = req.body.id;
+        if (idExclusao && idExclusao > 0) {
             let categoria = new CategoriaModel();
-            let result = await categoria.excluirCategoria(id);
+            let produtos = new ProdutoModel();
+            let listaP = await produtos.listarProdutos();
+            for (let i = 0; i<listaP.length;i++) {
+                if (listaP[i].COD_CAT == idExclusao) {
+                    res.send({ ok: false });
+                }
+            }
+
+            let result = await categoria.excluirCategoria(idExclusao);
             res.send({ ok: result });
         } else {
             res.send({ ok: false });
@@ -469,6 +477,14 @@ class adminController {
         let idExclusao = req.body.id;
         if (idExclusao && idExclusao > 0) {
             let marca = new MarcaModel();
+            let produto = new ProdutoModel();
+            let listaP = await produto.listarProdutos();
+
+            for (let i = 0;i<listaP.length;i++) {
+                if (listaP[i].COD_MAR == idExclusao) {
+                    res.send({ ok: false });
+                }
+            }
             let result = await marca.excluirMarca(idExclusao);
             res.send({ ok: result });
         } else {

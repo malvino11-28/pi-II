@@ -91,7 +91,7 @@
     <div class="form-card">
       <div class="card-header-custom">
         <h3>
-          <i class="bi bi-person-plus-fill"></i> Cadastrar Novo Produto
+          <i class="bi bi-plus-lg"></i> Cadastrar Novo Produto
         </h3>
       </div>
 
@@ -100,7 +100,7 @@
         <div class="row">
           <div class="col-md-6 mb-3">
             <label for="nomeProd" class="form-label">
-              <i class="bi bi-person"></i> Nome do Produto *
+              <i class="bi bi-tag"></i> Nome do Produto *
             </label>
             <input type="text" class="form-control" id="nomeProd" placeholder="Digite o nome do produto">
 
@@ -109,7 +109,7 @@
             </div>
           </div>
            <div class="col-md-6 mb-3">
-              <label for="nomeCli" class="form-label">                <i class="bi bi-person"></i> Descrição Reduzida do Produto *
+              <label for="nomeCli" class="form-label">                <i class="bi bi-info-circle"></i> Descrição Reduzida do Produto *
             </label>
             <input type="text" class="form-control" id="descRed" placeholder="Digite a descrição reduzida do produto que será exibida na página">
 
@@ -124,7 +124,7 @@
         <div class="row">
           <div class="col-md-6 mb-3">
             <label for="marca" class="form-label">
-              <i class="bi bi-telephone"></i> Marca *
+              <i class="bi bi-badge-tm"></i> Marca *
             </label>
             <select class="form-control" id="marca">
               <option value="0">-- Selecione uma Marca --</option>
@@ -140,7 +140,7 @@
           </div>
           <div class="col-md-6 mb-3">
             <label for="categoria" class="form-label">
-              <i class="bi bi-telephone"></i> Categoria *
+              <i class="bi bi-grid"></i> Categoria *
             </label>
             <select class="form-control" id="categoria">
               <option value="0">-- Selecione uma Categoria --</option>
@@ -159,7 +159,7 @@
         <div class="row">
           <div class="col-md-12 mb-3">
             <label for="desc" class="form-label">
-              <i class="bi bi-person-vcard"></i> Descrição do Produto *
+              <i class="bi bi-card-text"></i> Descrição do Produto *
             </label>
             <textarea
                   class="form-control"
@@ -180,7 +180,7 @@
         <div class="row">
           <div class="col-md-6 mb-3">
             <label for="uniMedida" class="form-label">
-              <i class="bi bi-telephone"></i> Unidade de Medida *
+              <i class="bi bi-123"></i> Unidade de Medida *
             </label>
             <select class="form-control" id="uniMedida">
               <option value="0">-- Selecione uma Medida --</option>
@@ -199,7 +199,7 @@
 
           <div class="col-md-6 mb-3">
             <label for="valor" class="form-label">
-              <i class="bi bi-lock"></i> Valor Unitário do Produto *
+              <i class="bi bi-cash-coin"></i> Valor Unitário do Produto *
             </label>
             <input type="number" class="form-control" id="valor" placeholder="0,00">
 
@@ -316,9 +316,6 @@
         <h3 class="table-title">
           <i class="bi bi-table"></i> Lista de Produtos
         </h3>
-        <button type="button" class="btn-delete-selected" id="btnExcluirSelecionados">
-          <i class="bi bi-trash"></i> Excluir Selecionados
-        </button>
       </div>
 
       <div class="table-responsive">
@@ -329,8 +326,6 @@
               <th>Nome</th>
               <th>Marca</th>
               <th>Categoria</th>
-              <th>Descrição</th>
-              <th>Descrição Reduzida</th>
               <th>Medida</th>
               <th>Valor</th>
               <th>Estoque total</th>
@@ -355,17 +350,6 @@
                       <td><%= categorias[j].NOME_CAT %></td>
                     <% } %>
                   <% }%>
-                  <td>
-                      <div class="descricao-tabela">
-                          <%= produtos[i].DESC_PROD %>
-                      </div>
-                  </td>
-
-                  <td>
-                      <div class="descricao-tabela">
-                          <%= produtos[i].DESC_RED_PROD %>
-                      </div>
-                  </td>
                   <td><%= produtos[i].UNI_MEDIDA_PROD %></td>
                   <td><%= produtos[i].VALOR_UNI_PROD %></td>
                   <td>

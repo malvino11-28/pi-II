@@ -138,14 +138,24 @@ class AssinaturaModel { // cod_ass
     }
 
     async obterAssinaturaId(id) {
-        let sql = "SELECT * FROM ASSINATURA WHERE COD_PESSOA = ?";
+        let sql = `
+            SELECT COD_PESSOA, COD_PLANO, COD_ASS,
+                CASE WHEN STATUS_ASS = 'Ativa' AND VENC_ASS < CURDATE()
+                     THEN 'Vencida' ELSE STATUS_ASS END AS STATUS_ASS,
+                DATE_FORMAT(VENC_ASS, '%Y-%m-%d') AS VENC_ASS
+            FROM ASSINATURA
+            WHERE COD_PESSOA = ?
+            ORDER BY (ASSINATURA.STATUS_ASS = 'Ativa' AND ASSINATURA.VENC_ASS >= CURDATE()) DESC,
+                COD_ASS DESC
+            LIMIT 1
+        `;
         let values = [id];
         let banco = new Database();
         let linhas = await banco.ExecutaComando(sql, values);
 
         if (linhas.length > 0) {
             let linha = linhas[0];
-            let assinatura = new AssinaturaModel(linha["COD_PESSOA"], linha["COD_PLANO"], linha["STATUS_ASS"], linha["VENC_ASS"]);
+            let assinatura = new AssinaturaModel(linha["COD_PESSOA"], linha["COD_PLANO"], linha["COD_ASS"], linha["STATUS_ASS"], linha["VENC_ASS"]);
 
             return assinatura;
         }

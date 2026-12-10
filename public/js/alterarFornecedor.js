@@ -169,7 +169,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     window.location.href="/admin/cadastrar-fornecedores";
 
                 } else {
-                    alert("Erro ao alterar o fornecedor");
+                    alert(corpo.msg || "Erro ao alterar o fornecedor");
                 }
             })
 

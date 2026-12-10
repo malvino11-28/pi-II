@@ -52,10 +52,9 @@ class EnderecoModel {
     get CEP_END() { return this.#CEP_END; }
     set CEP_END(v) { this.#CEP_END = v; }
 
-    async cadastrarEndereco() {
+    async cadastrarEndereco(banco = new Database()) {
         let sql = "INSERT INTO ENDERECO (COD_PESSOA, RUA_END, NUM_END, BAIRRO_END, COMP_END, CIDADE_END, ESTADO_END, CEP_END) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
         let values = [this.#COD_PESSOA, this.#RUA_END, this.#NUM_END, this.#BAIRRO_END, this.#COMP_END, this.#CIDADE_END, this.#ESTADO_END, this.#CEP_END];
-        let banco = new Database();
         let result = await banco.ExecutaComandoNonQuery(sql, values);
 
         return result;
@@ -77,8 +76,10 @@ class EnderecoModel {
     }
 
     async atualizarEndereco() {
-        let sql = "UPDATE ENDERECO SET COD_PESSOA = ?, RUA_END = ?, NUM_END = ?, BAIRRO_END = ?, CIDADE_END = ?, ESTADO_END = ?, CEP_END = ? WHERE COD_END = ?";
-        let values = [this.#COD_PESSOA, this.#RUA_END, this.#NUM_END, this.#BAIRRO_END, this.#CIDADE_END, this.#ESTADO_END, this.#CEP_END, this.#COD_END];
+        let sql = `UPDATE ENDERECO SET RUA_END = ?, NUM_END = ?, BAIRRO_END = ?, COMP_END = ?,
+            CIDADE_END = ?, ESTADO_END = ?, CEP_END = ? WHERE COD_END = ? AND COD_PESSOA = ?`;
+        let values = [this.#RUA_END, this.#NUM_END, this.#BAIRRO_END, this.#COMP_END,
+            this.#CIDADE_END, this.#ESTADO_END, this.#CEP_END, this.#COD_END, this.#COD_PESSOA];
         let banco = new Database();
         let result = await banco.ExecutaComandoNonQuery(sql, values);
 

@@ -55,7 +55,11 @@ class authController {
         );
 
         if (usuarioValidado) {
-            res.cookie("UserLogado", usuarioValidado.COD_PESSOA);
+            res.cookie("UserLogado", usuarioValidado.COD_PESSOA, {
+                signed: true,
+                httpOnly: true,
+                sameSite: "lax"
+            });
             return res.redirect(ehFuncionario ? "/admin" : "/cliente");
         }
 
@@ -145,18 +149,9 @@ class authController {
                 req.body.senha
             );
 
-            const clienteCadastro = await cliente.cadastrarPF();
-
-            if (!clienteCadastro) {
-                return res.status(500).send({
-                    ok: false,
-                    erros: ["Não foi possível cadastrar o cliente."]
-                });
-            }
-
             const endereco = new EnderecoModel(
                 0,
-                cliente.COD_PESSOA,
+                0,
                 req.body.rua.trim(),
                 (req.body.num || "").trim(),
                 req.body.bairro.trim(),
@@ -166,12 +161,12 @@ class authController {
                 somenteNumeros(req.body.cep)
             );
 
-            const enderecoCadastro = await endereco.cadastrarEndereco();
+            const clienteCadastro = await cliente.cadastrarPF(endereco);
 
-            if (!enderecoCadastro) {
+            if (!clienteCadastro) {
                 return res.status(500).send({
                     ok: false,
-                    erros: ["O cliente foi cadastrado, mas não foi possível salvar o endereço."]
+                    erros: ["Não foi possível cadastrar o cliente e o endereço."]
                 });
             }
 

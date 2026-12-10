@@ -351,7 +351,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     alert("Cliente excluído com sucesso!");
                     window.location.reload();
                 } else {
-                    alert("Erro ao excluir o cliente.");
+                    alert(corpoResp.msg || "Erro ao excluir o cliente.");
                 }
             })
         }

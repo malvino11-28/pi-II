@@ -145,6 +145,19 @@ class PedidoModel {
         return result;
     }
 
+    async listarPedidosCliente(idCliente) {
+        let sql = `
+            SELECT P.COD_PED, P.STATUS_PED, P.TOTAL_PED, P.FORMA_REC_PED,
+                DATE_FORMAT(P.DATA_PED, '%d/%m/%Y') AS DATA,
+                EXISTS (SELECT 1 FROM ENTREGA E WHERE E.COD_PED = P.COD_PED) AS TEM_ENTREGA
+            FROM PEDIDO P
+            WHERE P.COD_PESSOA = ?
+            ORDER BY P.DATA_PED DESC, P.COD_PED DESC
+        `;
+
+        return db.ExecutaComando(sql, [idCliente]);
+    }
+
     async listarPedidosAdmin(filtros = null, tipoRelatorio = "pedidos") {
         if (filtros && tipoRelatorio === "desempenho-comercial") {
             let sql = `

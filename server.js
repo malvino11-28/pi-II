@@ -2,6 +2,7 @@ const express = require("express");
 const expressLayouts = require("express-ejs-layouts");
 const path = require("path");
 const cookieParser = require("cookie-parser");
+const { randomBytes } = require("node:crypto");
 
 const server = express();
 const PORT = 5138;
@@ -30,7 +31,7 @@ server.use(express.json());
 server.use(expressLayouts);
 
 server.set("layout", false);
-server.use(cookieParser());
+server.use(cookieParser(randomBytes(32).toString("hex")));
 
 server.use("/", routes);
 

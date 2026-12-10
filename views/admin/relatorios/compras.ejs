@@ -8,14 +8,52 @@
     <label>Data final
         <input type="date" name="fim" value="<%= filtros.fim %>">
     </label>
+    <label>Situação do pagamento
+        <select name="pagamentoCompra">
+            <option value="">Todas</option>
+            <option value="em-aberto" <%= filtros.pagamentoCompra === 'em-aberto' ? 'selected' : '' %>>Com parcelas em aberto</option>
+            <option value="quitadas" <%= filtros.pagamentoCompra === 'quitadas' ? 'selected' : '' %>>Quitadas</option>
+        </select>
+    </label>
     <%- include('acoes', { caminho: '/admin/relatorios/compras' }) %>
 </form>
 
+<%
+    function situacaoPagamento(linha) {
+        const quantidade = Number(linha.PARCELAS_EM_ABERTO);
+        if (quantidade === 1) return '1 parcela em aberto';
+        if (quantidade > 1) return quantidade + ' parcelas em aberto';
+        if (linha.STATUS_COMPRA === 'Concluída') return 'Quitada';
+        return 'A confirmar';
+    }
+%>
+
 <%- include('tabela', {
     contagem: 'Compras encontradas',
-    titulos: ['Compra', 'Data', 'Fornecedor', 'Status', 'Valor total'],
-    celulas: linha => [linha.COD_COMPRA, linha.DATA, linha.RAZAO_PJ, linha.STATUS_COMPRA, 'R$ ' + formatarValor(linha.VALOR_TOTAL_COMPRA)],
+    titulos: ['Compra', 'Data', 'Fornecedor', 'Status da compra', 'Valor total', 'Situação do pagamento', 'Saldo em aberto'],
+    celulas: linha => [
+        linha.COD_COMPRA, linha.DATA, linha.RAZAO_PJ, linha.STATUS_COMPRA,
+        'R$ ' + formatarValor(linha.VALOR_TOTAL_COMPRA), situacaoPagamento(linha),
+        'R$ ' + formatarValor(linha.SALDO_EM_ABERTO)
+    ],
+    linkDetalhes: linha => linkCompras + '&compra=' + linha.COD_COMPRA + '#parcelas-compra',
     vazio: 'Nenhuma compra encontrada.'
 }) %>
+
+<% if (compraSelecionada) { %>
+    <section id="parcelas-compra" class="mt-4">
+        <h3>Parcelas da compra #<%= compraSelecionada.COD_COMPRA %></h3>
+        <%- include('tabela', {
+            lista: parcelas,
+            contagem: 'Parcelas encontradas',
+            titulos: ['Parcela', 'Vencimento', 'Valor', 'Situação', 'Data do pagamento'],
+            celulas: parcela => [
+                parcela.NUM_PARC_CP, parcela.VENCIMENTO, 'R$ ' + formatarValor(parcela.VALOR_CP),
+                parcela.SITUACAO, parcela.DATA_PAGAMENTO || '—'
+            ],
+            vazio: 'Nenhuma parcela registrada para esta compra.'
+        }) %>
+    </section>
+<% } %>
 
 <%- include('fim') %>

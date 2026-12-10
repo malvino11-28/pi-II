@@ -37,6 +37,25 @@ class ContasPagarModel {
 
         return salva;
     }
+
+    async listarParcelas(codCompra) {
+        let sql = `
+            SELECT NUM_PARC_CP, VALOR_CP,
+                DATE_FORMAT(DATA_VENC_CP, '%d/%m/%Y') AS VENCIMENTO,
+                DATE_FORMAT(DATA_PGTO_CP, '%d/%m/%Y') AS DATA_PAGAMENTO,
+                CASE
+                    WHEN STATUS_CP = 'PAGO' OR (STATUS_CP IS NULL AND DATA_PGTO_CP IS NOT NULL) THEN 'Paga'
+                    WHEN DATA_VENC_CP < CURDATE() THEN 'Vencida'
+                    ELSE 'Em aberto'
+                END AS SITUACAO
+            FROM CONTAS_PAGAR
+            WHERE COD_COMPRA = ?
+            ORDER BY NUM_PARC_CP
+        `;
+
+        let banco = new Database();
+        return banco.ExecutaComando(sql, [codCompra]);
+    }
 }
 
 module.exports = ContasPagarModel;

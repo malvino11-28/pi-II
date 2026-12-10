@@ -86,9 +86,13 @@ class compraModel {
         if (filtros) {
             let sql = `
                 SELECT C.COD_COMPRA, DATE_FORMAT(C.DATA_COMPRA, '%d/%m/%Y') AS DATA,
-                    F.RAZAO_PJ, C.STATUS_COMPRA, C.VALOR_TOTAL_COMPRA
+                    F.RAZAO_PJ, C.STATUS_COMPRA, C.VALOR_TOTAL_COMPRA,
+                    COUNT(CP.NUM_PARC_CP) AS PARCELAS_EM_ABERTO,
+                    COALESCE(SUM(CP.VALOR_CP), 0) AS SALDO_EM_ABERTO
                 FROM COMPRA C
                 INNER JOIN PESSOA_JURIDICA F ON F.COD_PESSOA = C.COD_PESSOA
+                LEFT JOIN CONTAS_PAGAR CP ON CP.COD_COMPRA = C.COD_COMPRA
+                    AND (CP.STATUS_CP = 'PENDENTE' OR (CP.STATUS_CP IS NULL AND CP.DATA_PGTO_CP IS NULL))
                 WHERE 1 = 1
             `;
             const valores = [];
@@ -103,6 +107,12 @@ class compraModel {
             if (filtros.fim) {
                 sql += " AND C.DATA_COMPRA < DATE_ADD(?, INTERVAL 1 DAY)";
                 valores.push(filtros.fim);
+            }
+            sql += " GROUP BY C.COD_COMPRA, C.DATA_COMPRA, F.RAZAO_PJ, C.STATUS_COMPRA, C.VALOR_TOTAL_COMPRA";
+            if (filtros.pagamentoCompra === "em-aberto") {
+                sql += " HAVING PARCELAS_EM_ABERTO > 0";
+            } else if (filtros.pagamentoCompra === "quitadas") {
+                sql += " HAVING PARCELAS_EM_ABERTO = 0 AND C.STATUS_COMPRA = 'Concluída'";
             }
             sql += " ORDER BY C.DATA_COMPRA DESC, C.COD_COMPRA DESC";
             return banco.ExecutaComando(sql, valores);

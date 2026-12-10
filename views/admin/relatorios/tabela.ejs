@@ -1,6 +1,7 @@
 <% if (typeof erro !== 'undefined' && erro) { %>
     <p role="alert" class="alert alert-warning"><%= erro %></p>
 <% } else { %>
+    <% const temDetalhes = typeof linkDetalhes === 'function'; %>
     <p><%= contagem %>: <%= lista.length %></p>
     <div class="table-responsive">
         <table class="table table-bordered">
@@ -8,6 +9,9 @@
                 <tr>
                     <% for (const titulo of titulos) { %>
                         <th scope="col"><%= titulo %></th>
+                    <% } %>
+                    <% if (temDetalhes) { %>
+                        <th scope="col" class="nao-imprimir">Detalhes</th>
                     <% } %>
                 </tr>
             </thead>
@@ -17,10 +21,13 @@
                         <% for (const valor of celulas(linha)) { %>
                             <td><%= valor %></td>
                         <% } %>
+                        <% if (temDetalhes) { %>
+                            <td class="nao-imprimir"><a class="btn btn-secondary btn-sm" href="<%= linkDetalhes(linha) %>">Ver parcelas</a></td>
+                        <% } %>
                     </tr>
                 <% } %>
                 <% if (lista.length === 0) { %>
-                    <tr><td colspan="<%= titulos.length %>"><%= vazio %></td></tr>
+                    <tr><td colspan="<%= titulos.length + (temDetalhes ? 1 : 0) %>"><%= vazio %></td></tr>
                 <% } %>
             </tbody>
         </table>

@@ -1,6 +1,7 @@
 const AssinaturaModel = require("../models/assinaturaModel");
 const CategoriaModel = require("../models/categoriaModel");
 const CompraModel = require("../models/compraModel");
+const ContasPagarModel = require("../models/contasPagarModel");
 const DescarteModel = require("../models/descarteModel");
 const EntregaModel = require("../models/entregaModel");
 const MarcaModel = require("../models/marcaModel");
@@ -18,7 +19,8 @@ function lerFiltros(query) {
         "percentual", "fornecedor", "validade",
         "estoqueMin", "estoqueMax", "ordem",
         "plano", "ativos", "proximoVencimento", "ticketMin",
-        "ticketMax", "quantidadeCompras", "matricula", "cargo"
+        "ticketMax", "quantidadeCompras", "matricula", "cargo",
+        "pagamentoCompra", "compra"
     ];
 
     let filtros = {};
@@ -190,8 +192,18 @@ class RelatorioController {
         const erro = validarPeriodo(filtros);
         const lista = erro ? [] : await new CompraModel().listarCompras(filtros);
         const fornecedores = await new PessoaJuridicaModel().listarPJ(null, "identificacao");
+        const compraSelecionada = lista.find(linha => String(linha.COD_COMPRA) === filtros.compra);
+        const parcelas = compraSelecionada ? await new ContasPagarModel().listarParcelas(compraSelecionada.COD_COMPRA) : [];
+        const parametros = new URLSearchParams({
+            fornecedor: filtros.fornecedor,
+            inicio: filtros.inicio,
+            fim: filtros.fim,
+            pagamentoCompra: filtros.pagamentoCompra
+        });
+
         res.status(erro ? 400 : 200).render("admin/relatorios/compras", {
-            filtros, lista, erro, fornecedores
+            filtros, lista, erro, fornecedores, compraSelecionada, parcelas,
+            linkCompras: "/admin/relatorios/compras?" + parametros.toString()
         });
     }
 

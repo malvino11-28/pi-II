@@ -526,6 +526,11 @@ body {
         align-items: flex-start;
     }
 
+    .table-header-pedidos {
+        flex-direction: row;
+        align-items: center;
+    }
+
     .btn-delete-selected {
         width: 100%;
     }

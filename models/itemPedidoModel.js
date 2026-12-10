@@ -32,7 +32,7 @@ class ItemPedidoModel {
         this.#VALOR_UNI = valorUni;
     }
 
-    async salvarItemPedido() {
+    async salvarItemPedido(banco = db) {
         let sql = "INSERT INTO ITEM_PEDIDO (COD_PED, COD_PROD, COD_LOTE, QTD_PROD, VALOR_UNI) VALUES (?, ?, ?, ?, ?)";
 
         let values = [
@@ -43,7 +43,7 @@ class ItemPedidoModel {
             this.#VALOR_UNI
         ];
 
-        let result = await db.ExecutaComandoNonQuery(sql, values);
+        let result = await banco.ExecutaComandoNonQuery(sql, values);
 
         return result;
     }

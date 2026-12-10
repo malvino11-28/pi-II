@@ -1,3 +1,4 @@
+const Database = require("../database/database");
 const PedidoModel = require("../models/pedidoModel");
 const ItemPedidoModel = require("../models/itemPedidoModel");
 const ProdutoModel = require("../models/produtoModel");
@@ -8,6 +9,7 @@ const EntregaModel = require("../models/entregaModel");
 const EnderecoModel = require("../models/enderecoModel");
 
 const FORMAS_PAGAMENTO = ["PIX", "Cartão", "Dinheiro"];
+const banco = new Database();
 
 async function calcularItensPedido(itens) {
     if (!Array.isArray(itens) || itens.length <= 0) {
@@ -27,7 +29,9 @@ async function calcularItensPedido(itens) {
     let totalNormal = 0;
 
     for (let i = 0; i < itens.length; i++) {
-        if (!itens[i]) {
+        if (!itens[i] ||
+            !["string", "number"].includes(typeof itens[i].id) ||
+            !["string", "number"].includes(typeof itens[i].quantidade)) {
             return {
                 ok: false,
                 msg: "Um dos itens do carrinho é inválido."
@@ -38,7 +42,7 @@ async function calcularItensPedido(itens) {
         let qtd = Number(itens[i].quantidade);
 
         if (
-            !Number.isInteger(id) ||
+            !Number.isSafeInteger(id) ||
             id <= 0 ||
             !Number.isFinite(qtd) ||
             qtd <= 0 ||
@@ -121,6 +125,10 @@ async function calcularItensPedido(itens) {
         total = Number((total + subtotal).toFixed(2));
         totalNormal = Number((totalNormal + subtotalNormal).toFixed(2));
 
+        if (total > 99999999.99) {
+            return { ok: false, msg: "O total excede o valor máximo permitido para um pedido." };
+        }
+
         selec.push({
             produtoId: id,
             nome: p.NOME_PROD,
@@ -143,6 +151,141 @@ async function calcularItensPedido(itens) {
     };
 }
 
+function codigoPedido(valor) {
+    if ((typeof valor !== "string" && typeof valor !== "number") ||
+        !/^\d+$/.test(valor)) {
+        return null;
+    }
+
+    let codigo = Number(valor);
+    return Number.isSafeInteger(codigo) && codigo > 0 ? codigo : null;
+}
+
+async function obterClientePedido(valor) {
+    let idCliente = codigoPedido(valor);
+    if (!idCliente) {
+        return null;
+    }
+
+    let pessoaFisica = new PessoaFisicaModel();
+    let cliente = await pessoaFisica.obterPorId(idCliente);
+    return cliente && !cliente.MATRICULA_FUN ? cliente : null;
+}
+
+async function salvarPedido(codPessoa, dados, mensagemAssinatura, totalConferido = null) {
+    let pessoaFisica = new PessoaFisicaModel();
+    let socio = await pessoaFisica.consultarAssinatura(codPessoa);
+
+    if (socio.length <= 0) {
+        return { socio: false, ok: false, msg: mensagemAssinatura };
+    }
+
+    const { itens, formaRec, modalidade } = dados;
+    const idEndereco = codigoPedido(dados.idEndereco);
+
+    if (modalidade !== "Retirada" && modalidade !== "Entrega") {
+        return { ok: false, msg: "Modalidade de atendimento inválida." };
+    }
+
+    if (modalidade === "Entrega") {
+        let enderecoModel = new EnderecoModel();
+        let enderecos = await enderecoModel.listarEnderecosCliente(codPessoa);
+
+        if (!enderecos.some(endereco => Number(endereco.COD_END) === idEndereco)) {
+            return { ok: false, msg: "Selecione um endereço válido." };
+        }
+    }
+
+    if (!Array.isArray(itens) || itens.length === 0) {
+        return { ok: false, msg: "Adicione produtos ao carrinho." };
+    }
+
+    if (!FORMAS_PAGAMENTO.includes(formaRec)) {
+        return { ok: false, msg: "Forma de pagamento inválida." };
+    }
+
+    let calculo = await calcularItensPedido(itens);
+
+    if (!calculo.ok) {
+        return calculo;
+    }
+
+    if (totalConferido !== null && totalConferido !== calculo.total) {
+        return {
+            ok: false,
+            msg: "O valor do pedido mudou. Confira os valores atualizados e confirme novamente.",
+            calculo: calculo
+        };
+    }
+
+    let pedido = new PedidoModel();
+    pedido.COD_PESSOA = codPessoa;
+    pedido.COD_PROMO = null;
+    pedido.FORMA_REC_PED = formaRec;
+    pedido.TOTAL_PED = calculo.total;
+
+    let erroGravacao;
+    let resultado = await banco.transacao(async conexao => {
+        if (!await pedido.salvarPedido(conexao)) {
+            erroGravacao = "Não foi possível registrar o pedido.";
+            return false;
+        }
+
+        if (modalidade === "Entrega") {
+            let entregaModel = new EntregaModel();
+            let entregaSalva = await entregaModel.definirEntregaPedido(
+                pedido.COD_PED, idEndereco, "9999-12-31", conexao
+            );
+
+            if (!entregaSalva) {
+                erroGravacao = "Não foi possível registrar a entrega do pedido.";
+                return false;
+            }
+        }
+
+        let loteModel = new LoteModel();
+
+        let itensParaGravar = [...calculo.itens].sort((a, b) => a.produtoId - b.produtoId);
+        for (let linha of itensParaGravar) {
+            let itemPedido = new ItemPedidoModel(
+                pedido.COD_PED,
+                linha.produtoId,
+                linha.loteId,
+                linha.quantidade,
+                linha.valorUnitario
+            );
+
+            if (!await itemPedido.salvarItemPedido(conexao)) {
+                erroGravacao = "Erro ao registrar um dos itens do pedido.";
+                return false;
+            }
+
+            let baixou = await loteModel.baixarEstoque(
+                linha.loteId,
+                linha.quantidade,
+                linha.codPromo,
+                linha.valorUnitario,
+                false,
+                conexao
+            );
+
+            if (!baixou) {
+                erroGravacao = "Erro ao atualizar o estoque de um dos lotes.";
+                return false;
+            }
+        }
+
+        return {
+            ok: true,
+            msg: "Pedido realizado com sucesso!",
+            codPedido: pedido.COD_PED,
+            total: calculo.total
+        };
+    });
+
+    return resultado || { ok: false, msg: erroGravacao };
+}
+
 class PedidoController {
 
     async rotaSalvarPedido(req, res) {
@@ -153,156 +296,69 @@ class PedidoController {
             });
         }
 
+        let resultado = await salvarPedido(
+            req.cliente.COD_PESSOA,
+            req.body || {},
+            "Você precisa de uma assinatura ativa e dentro da validade para fazer um pedido."
+        );
+
+        return res.send(resultado);
+    }
+
+    async rotaCadastrarPedidoView(req, res) {
         let pessoaFisica = new PessoaFisicaModel();
-        let codPessoa = req.cliente.COD_PESSOA;
+        let produtoModel = new ProdutoModel();
+        let [pessoas, produtos] = await Promise.all([
+            pessoaFisica.listarPF(),
+            produtoModel.listarProdutos()
+        ]);
 
-        let socio = await pessoaFisica.consultarAssinatura(codPessoa);
-
-        if (socio.length <= 0) {
-            return res.send({
-                socio: false,
-                ok: false,
-                msg: "Você precisa de uma assinatura ativa e dentro da validade para fazer um pedido."
-            });
-        }
-
-        const itens = req.body.itens;
-        const formaRec = req.body.formaRec;
-
-        const modalidade = req.body.modalidade;
-        const idEndereco = Number(req.body.idEndereco);
-
-        if (modalidade !== "Retirada" && modalidade !== "Entrega") {
-            return res.send({
-                ok: false,
-                msg: "Modalidade de atendimento inválida."
-            });
-        }
-
-        if (modalidade === "Entrega") {
-            let enderecoModel = new EnderecoModel();
-            let enderecos = await enderecoModel.listarEnderecosCliente(codPessoa);
-
-            let enderecoValido = false;
-
-            for (let i = 0; i < enderecos.length; i++) {
-                if (Number(enderecos[i].COD_END) === idEndereco) {
-                    enderecoValido = true;
-                }
-            }
-
-            if (!enderecoValido) {
-                return res.send({
-                    ok: false,
-                    msg: "Selecione um endereço válido."
-                });
+        let clientes = new Map();
+        for (let pessoa of pessoas) {
+            if (!pessoa.MATRICULA_FUN) {
+                clientes.set(pessoa.COD_PESSOA, pessoa);
             }
         }
 
-        if (!Array.isArray(itens) || itens.length === 0) {
-            return res.send({
-                ok: false,
-                msg: "Adicione produtos ao carrinho."
-            });
-        }
-
-        if (!FORMAS_PAGAMENTO.includes(formaRec)) {
-            return res.send({
-                ok: false,
-                msg: "Forma de pagamento inválida."
-            });
-        }
-
-        let calculo = await calcularItensPedido(itens);
-
-        if (!calculo.ok) {
-            return res.send(calculo);
-        }
-
-        let listaItens = calculo.itens;
-        let valorTotal = calculo.total;
-
-        let pedido = new PedidoModel();
-
-        pedido.COD_PESSOA = codPessoa;
-        pedido.COD_PROMO = null;
-        pedido.FORMA_REC_PED = formaRec;
-        pedido.TOTAL_PED = valorTotal;
-
-        let resultadoPedido = await pedido.salvarPedido();
-
-        if (!resultadoPedido) {
-            return res.send({
-                ok: false,
-                msg: "Não foi possível registrar o pedido."
-            });
-        }
-
-        let codPedido = pedido.COD_PED;
-
-        if (modalidade === "Entrega") {
-            let entregaModel = new EntregaModel();
-
-            let entregaSalva = await entregaModel.definirEntregaPedido(codPedido, idEndereco, "9999-12-31");
-
-            if (!entregaSalva) {
-                await pedido.excluirPedido(codPedido);
-
-                return res.send({
-                    ok: false,
-                    msg: "Não foi possível registrar a entrega do pedido."
-                });
-            }
-        }
-
-        let loteModel = new LoteModel();
-
-        for (let i = 0; i < listaItens.length; i++) {
-            let linha = listaItens[i];
-
-            let itemPedido = new ItemPedidoModel(
-                codPedido,
-                linha.produtoId,
-                linha.loteId,
-                linha.quantidade,
-                linha.valorUnitario
-            );
-
-            let itemGravado = await itemPedido.salvarItemPedido();
-
-            if (!itemGravado) {
-                return res.send({
-                    ok: false,
-                    msg: "Erro ao registrar um dos itens do pedido."
-                });
-            }
-
-            let baixou = await loteModel.baixarEstoque(
-                linha.loteId,
-                linha.quantidade,
-                linha.codPromo,
-                linha.valorUnitario
-            );
-
-            if (!baixou) {
-                return res.send({
-                    ok: false,
-                    msg: "Erro ao atualizar o estoque de um dos lotes."
-                });
-            }
-        }
-
-        return res.send({
-            ok: true,
-            msg: "Pedido realizado com sucesso!",
-            codPedido: codPedido,
-            total: valorTotal
+        return res.render("admin/cadastrarPedido", {
+            clientes: [...clientes.values()].sort((a, b) => a.NOME_PF.localeCompare(b.NOME_PF, "pt-BR")),
+            produtos: produtos,
+            formasRecebimento: FORMAS_PAGAMENTO
         });
     }
 
-    async rotaCalcularPedido(req, res) {
-        let calculo = await calcularItensPedido(req.body.itens);
+    async rotaListarEnderecosPedido(req, res) {
+        let cliente = await obterClientePedido(req.params.idCliente);
+        if (!cliente) {
+            return res.status(400).send({ ok: false, msg: "Selecione um cliente válido." });
+        }
 
+        let enderecoModel = new EnderecoModel();
+        let enderecos = await enderecoModel.listarEnderecosCliente(cliente.COD_PESSOA);
+
+        return res.send({ ok: true, enderecos });
+    }
+
+    async rotaSalvarPedidoFuncionario(req, res) {
+        let dados = req.body || {};
+        let cliente = await obterClientePedido(dados.idCliente);
+
+        if (!cliente) {
+            return res.status(400).send({ ok: false, msg: "Selecione um cliente válido." });
+        }
+
+        let resultado = await salvarPedido(
+            cliente.COD_PESSOA,
+            dados,
+            "O cliente precisa de uma assinatura ativa e dentro da validade para fazer um pedido.",
+            dados.totalConferido
+        );
+
+        return res.send(resultado);
+    }
+
+    async rotaCalcularPedido(req, res) {
+        let calculo = await calcularItensPedido((req.body || {}).itens);
         return res.send(calculo);
     }
 }

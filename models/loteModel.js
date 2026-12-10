@@ -77,7 +77,7 @@ class LoteModel {
         return result;
     }
 
-    async baixarEstoque(idLote, quantidade, codPromo = null, valorPromo = null, tudo = false) {
+    async baixarEstoque(idLote, quantidade, codPromo = null, valorPromo = null, tudo = false, banco = db) {
         let sql;
         let values;
 
@@ -125,6 +125,7 @@ class LoteModel {
                     AND L.EST_LOTE >= ?
                     AND P.QTD_PROD >= ?
                     AND ? > 0
+                    AND L.DATA_VENC_LOTE >= CURDATE()
             `;
             values = [
                 quantidade,
@@ -162,7 +163,7 @@ class LoteModel {
             }
         }
 
-        let result = await db.ExecutaComandoNonQuery(sql, values);
+        let result = await banco.ExecutaComandoNonQuery(sql, values);
 
         return result;
     }

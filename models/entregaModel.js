@@ -144,7 +144,7 @@ class EntregaModel {
         return rows[0];
     }
 
-    async definirEntregaPedido(idPedido, idEndereco, data) {
+    async definirEntregaPedido(idPedido, idEndereco, data, banco = db) {
         let sql;
         let valores;
 
@@ -182,7 +182,7 @@ class EntregaModel {
             valores = [data, idPedido, idEndereco, data];
         }
 
-        return await db.ExecutaComandoNonQuery(sql, valores);
+        return await banco.ExecutaComandoNonQuery(sql, valores);
     }
 }
 

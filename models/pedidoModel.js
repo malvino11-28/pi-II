@@ -42,7 +42,7 @@ class PedidoModel {
         this.#TOTAL_PED = total;
     }
 
-    async salvarPedido() {
+    async salvarPedido(banco = db) {
         let sql = "INSERT INTO PEDIDO (COD_PESSOA, COD_PROMO, STATUS_PED, FORMA_REC_PED, DATA_PED, TOTAL_PED) VALUES (?, ?, ?, ?, CURDATE(), ?)";
 
         let values = [
@@ -53,7 +53,7 @@ class PedidoModel {
             this.#TOTAL_PED
         ];
 
-        let result = await db.ExecutaComandoLastInserted(sql, values);
+        let result = await banco.ExecutaComandoLastInserted(sql, values);
 
         if (result) {
             this.#COD_PED = result;

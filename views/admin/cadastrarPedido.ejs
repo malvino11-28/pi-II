@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastrar Pedido - Corte Imperial</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="/style/admin.css" rel="stylesheet">
+    <script src="/js/cadastrarPedido.js" defer></script>
+</head>
+<body>
+    <header class="admin-header">
+        <div class="container d-flex align-items-center">
+            <a href="/admin">
+                <img src="/imgs/logo.png" alt="Corte Imperial" class="admin-logo me-3">
+            </a>
+            <div>
+                <h1 class="admin-brand">Corte Imperial</h1>
+                <p class="admin-subtitle">Painel Administrativo</p>
+            </div>
+            <div class="ms-auto ps-2">
+                <%- include('partials/logout') %>
+            </div>
+        </div>
+    </header>
+
+    <main class="container py-4">
+        <a href="/admin/pedidos">Voltar ao gerenciamento de pedidos</a>
+        <h2 class="my-3">Cadastrar Pedido</h2>
+
+        <form id="formPedido">
+            <fieldset id="camposPedido">
+                <section class="card p-3 mb-3">
+                    <h3 class="h5 mb-3">Dados do pedido</h3>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="cliente" class="form-label">Cliente</label>
+                            <select id="cliente" class="form-select" required>
+                                <option value="">Selecione um cliente</option>
+                                <% for (let cliente of clientes) { %>
+                                    <option value="<%= cliente.COD_PESSOA %>">
+                                        <%= cliente.NOME_PF %> (#<%= cliente.COD_PESSOA %>)
+                                    </option>
+                                <% } %>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="formaRec" class="form-label">Forma de recebimento</label>
+                            <select id="formaRec" class="form-select" required>
+                                <option value="">Selecione uma forma de recebimento</option>
+                                <% for (let forma of formasRecebimento) { %>
+                                    <option value="<%= forma %>"><%= forma %></option>
+                                <% } %>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="modalidade" class="form-label">Modalidade de atendimento</label>
+                            <select id="modalidade" class="form-select" required>
+                                <option value="">Selecione uma modalidade</option>
+                                <option value="Retirada">Retirada no balcão</option>
+                                <option value="Entrega">Entrega em domicílio</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6" id="campoEndereco" hidden>
+                            <label for="endereco" class="form-label">Endereço de entrega</label>
+                            <select id="endereco" class="form-select" disabled></select>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card p-3 mb-3">
+                    <h3 class="h5 mb-3">Itens do pedido</h3>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="produto" class="form-label">Produto</label>
+                            <select id="produto" class="form-select">
+                                <option value="">Selecione um produto</option>
+                                <% for (let produto of produtos) { %>
+                                    <option value="<%= produto.COD_PROD %>"
+                                            data-unidade="<%= produto.UNI_MEDIDA_PROD %>">
+                                        <%= produto.NOME_PROD %> (<%= produto.UNI_MEDIDA_PROD %>)
+                                    </option>
+                                <% } %>
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="quantidade" class="form-label">Quantidade</label>
+                            <input type="number" id="quantidade" class="form-control"
+                                   min="0.01" max="999.99" step="0.01">
+                        </div>
+
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="button" id="btnAdicionarItem" class="btn btn-primary">Adicionar item</button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive mt-3">
+                        <table class="table align-middle">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Produto</th>
+                                    <th scope="col">Quantidade</th>
+                                    <th scope="col">Preço unitário</th>
+                                    <th scope="col">Desconto</th>
+                                    <th scope="col">Subtotal</th>
+                                    <th scope="col">Ação</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabelaItens">
+                                <tr><td colspan="6" class="text-center text-secondary">Nenhum item adicionado.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <p class="mb-1 text-end">Desconto total <span id="descontoPedido">R$ 0,00</span></p>
+                    <p class="mb-0 text-end fs-5">
+                        <strong>Total do pedido <span id="totalPedido">R$ 0,00</span></strong>
+                    </p>
+                </section>
+
+                <button type="submit" id="btnConfirmarPedido" class="btn btn-success">Confirmar cadastro</button>
+            </fieldset>
+
+            <p id="mensagemPedido" class="mt-3 mb-2" role="status"></p>
+            <a id="pedidoCadastrado" class="btn btn-primary" href="/admin/pedidos" hidden>Ver pedido cadastrado</a>
+        </form>
+    </main>
+</body>
+</html>

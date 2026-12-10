@@ -1,5 +1,6 @@
 const express = require("express");
 const adminController = require("../controllers/adminController");
+const PedidoController = require("../controllers/pedidoController");
 const AuthMiddleware = require("../middleware/authMiddleware");
 const multer = require("multer");
 
@@ -7,6 +8,7 @@ const router = express.Router()
 const upload = multer({});
 
 let controller = new adminController;
+let pedidoController = new PedidoController();
 let auth = new AuthMiddleware();
 
 router.get("/admin", auth.autenticarFuncionario, controller.rotaDashboardView);
@@ -47,6 +49,10 @@ router.get("/admin/produto/gerenciamento-lote/alterar-lote/:id", auth.autenticar
 router.post("/admin/produto/excluir-lote", auth.autenticarFuncionario, controller.rotaExcluirLote);
 
 router.get("/admin/pedidos", auth.autenticarFuncionario, controller.rotaGerenciarPedido);
+router.get("/admin/pedidos/cadastrar", auth.autenticarFuncionario, pedidoController.rotaCadastrarPedidoView);
+router.get("/admin/pedidos/cadastrar/enderecos/:idCliente", auth.autenticarFuncionario, pedidoController.rotaListarEnderecosPedido);
+router.post("/admin/pedidos/cadastrar/calcular", auth.autenticarFuncionario, pedidoController.rotaCalcularPedido);
+router.post("/admin/pedidos/cadastrar", auth.autenticarFuncionario, pedidoController.rotaSalvarPedidoFuncionario);
 router.get("/admin/pedidos/:id", auth.autenticarFuncionario, controller.rotaDetalhesPedido);
 router.get("/admin/pedidos/:id/controle", auth.autenticarFuncionario, controller.rotaControlePedido);
 router.post("/admin/pedidos/:id/status", auth.autenticarFuncionario, controller.rotaAtualizarStatusPedido);

@@ -65,6 +65,7 @@
       for (let i = 0; i < lotes.length; i++) {
         estoqueTotal += Number(lotes[i].EST_LOTE);
       }
+      estoqueTotal = estoqueTotal.toFixed(2);
     %>
     <!-- CARDS -->
     <div class="stats-container">
@@ -93,6 +94,26 @@
             </p>
             <p class="stat-label">
               Estoque Total
+            </p>
+          </div>
+        </div>
+        <div class="col">
+          <div class="stat-card">
+            <i
+              class="bi bi-check-square stat-icon">
+            </i>
+            <p class="stat-number">
+              <% let hoje = new Date().toLocaleDateString('pt-BR', {timeZone: 'America/Sao_Paulo'}).split('/').reverse().join('-'); 
+              for (let i = 0; i < lotes.length; i++) { 
+                if (lotes[i].DATA_VENC_LOTE <= hoje) {
+                  estoqueTotal -= lotes[i].EST_LOTE
+                }
+              } 
+              %>
+              <%= estoqueTotal %>
+            </p>
+            <p class="stat-label">
+              Estoque Disponível
             </p>
           </div>
         </div>
@@ -205,10 +226,6 @@
         <!-- BOTÕES -->
         <div class="row mt-3">
           <div class="col-12 text-end">
-            <button type="reset" class="btn-clear" id="btnLimpar">
-              <i class="bi bi-x-circle"></i>
-              Limpar
-            </button>
             <button type="button" class="btn-save" id="btnSalvar">
               <i class="bi bi-check-circle"></i>
               Salvar Lote
@@ -253,6 +270,12 @@
                   </td>
                   <td>
                     <%= lotes[i].DATA_VENC_LOTE === '9999-09-09' ? 'Indeterminada' : formatarData(lotes[i].DATA_VENC_LOTE) %>
+                    <% 
+                      let hoje = new Date().toLocaleDateString('pt-BR', {timeZone: 'America/Sao_Paulo'}).split('/').reverse().join('-'); 
+                      if (lotes[i].DATA_VENC_LOTE !== '9999-09-09' && lotes[i].DATA_VENC_LOTE <= hoje) { 
+                    %>
+                      <span class="badge bg-danger ms-1">Vencido</span>
+                    <% } %>
                   </td>
                   <td>
                     <%= lotes[i].EST_LOTE %>
